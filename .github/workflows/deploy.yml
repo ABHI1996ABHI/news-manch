@@ -84,7 +84,7 @@ jobs:
           echo "Deploying commit $GITHUB_SHA to Firebase project '$project' ($TARGET)"
           echo "### Deploying \`${GITHUB_SHA::7}\` to **$TARGET** (\`$project\`)" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.check.outputs.ready == 'true'
         with:
           node-version-file: .nvmrc
