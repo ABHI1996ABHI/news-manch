@@ -183,14 +183,6 @@ repository. It prints the values for the next step.
 
 ## Known issues to resolve
 
-- **Firestore database mismatch.** `firebase.json` deploys rules and indexes
-  to a database named `news-db`, but `src/lib/firebase.ts` calls
-  `getFirestore(app)`, which uses the `(default)` database. As things stand,
-  the security rules in this repo do not protect the database the app
-  actually uses. Pick one: either change the code to
-  `getFirestore(app, "news-db")`, or remove `"database"`, `"edition"` and
-  `"location"` from `firebase.json` so the rules go to `(default)`. Do this
-  before production holds real data.
 - **`/api/admin/revalidate` has no authentication.** Anyone can trigger a
   cache purge. That doesn't leak data, but it is a cheap way to load the
   server. Fixing it means verifying the admin's Firebase ID token on the

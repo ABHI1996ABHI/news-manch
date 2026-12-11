@@ -33,10 +33,13 @@ export function getFirebaseApp(): FirebaseApp | null {
   return getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 }
 
+const firestoreDatabaseId =
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || "news-db";
+
 export function getFirebaseDb(): Firestore | null {
   const app = getFirebaseApp();
   if (!app) return null;
-  const db = getFirestore(app);
+  const db = getFirestore(app, firestoreDatabaseId);
 
   if (
     process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === "true" &&
