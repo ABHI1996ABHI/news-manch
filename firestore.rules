@@ -7,8 +7,13 @@ rules_version = '2';
 // Collection: articles/{articleId}
 //   - Public readers (unauthenticated): may ONLY read documents where
 //     status == "published". Drafts are strictly inaccessible to the public.
-//   - Authenticated Newsroom Admins (request.auth != null): may read all
+//   - Newsroom Admins (signed in AND listed in admins/{email}): may read all
 //     articles (published & draft) and create, update, or delete articles.
+//
+// Collection: admins/{lowercaseEmail}
+//   - Allowlist of admin accounts (any sign-in method: password or Google).
+//   - Created by hand in Firebase Console. A signed-in user may only read
+//     their own entry; nobody can write it from the client.
 //
 // Collection: categories/{categorySlug}
 //   - Public readers: read allowed for navigation and category landing pages.
@@ -22,8 +27,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Signing in is not enough: Google sign-in lets any Google account
+    // authenticate, so admins must also be listed in admins/{email}.
     function isNewsroomAdmin() {
-      return isAuthenticated();
+      return isAuthenticated() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
     }
 
     function hasRequiredFields(data, fields) {
@@ -203,6 +212,15 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['slug']);
 
       allow delete: if isNewsroomAdmin();
+    }
+
+    // Admin allowlist. Document ID = lowercase admin email.
+    // Managed by hand in Firebase Console; the app only checks its own entry.
+    match /admins/{adminEmail} {
+      allow get: if isAuthenticated() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == adminEmail;
+      allow list, write: if false;
     }
 
     match /{document=**} {

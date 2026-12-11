@@ -8,15 +8,51 @@ import {
   useState,
 } from "react";
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
+  type Auth,
+  type User,
 } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import {
   getFirebaseAuth,
+  getFirebaseDb,
   getFirebaseProjectInfo,
   isFirebaseConfigured,
 } from "@/lib/firebase";
+
+const NOT_AUTHORIZED_MESSAGE =
+  "This account is not a newsroom admin. Ask an existing admin to add your email to the admins list in Firebase.";
+
+/**
+ * Any Google account can authenticate, so a Firebase sign-in only counts as
+ * an admin when admins/{lowercaseEmail} exists. Firestore rules enforce the
+ * same check server-side; this keeps the UI from showing an admin session
+ * that the database would reject.
+ */
+async function isAllowlistedAdmin(user: User): Promise<boolean> {
+  const db = getFirebaseDb();
+  if (!db || !user.email) return false;
+  try {
+    const snap = await getDoc(doc(db, "admins", user.email.toLowerCase()));
+    return snap.exists();
+  } catch {
+    // permission-denied or network error: fail closed.
+    return false;
+  }
+}
+
+/** Signs the user out and throws unless they are on the admin allowlist. */
+async function requireAdmin(auth: Auth, user: User): Promise<string> {
+  if (user.email && (await isAllowlistedAdmin(user))) {
+    return user.email;
+  }
+  await signOut(auth);
+  throw new Error(NOT_AUTHORIZED_MESSAGE);
+}
 
 interface AdminUser {
   email: string;
@@ -27,7 +63,11 @@ interface AdminAuthContextValue {
   user: AdminUser | null;
   loading: boolean;
   firebaseInfo: ReturnType<typeof getFirebaseProjectInfo>;
+  /** Set when a restored session was rejected (e.g. not on the allowlist). */
+  authError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Google sign-in (supports the user's Google passkey). Firebase mode only. */
+  signInWithGoogle: () => Promise<void>;
   signOutAdmin: () => Promise<void>;
 }
 
@@ -49,7 +89,16 @@ function formatFirebaseAuthError(error: unknown): string {
     case "auth/too-many-requests":
       return "Too many failed sign-in attempts. Please wait a moment and try again.";
     case "auth/operation-not-allowed":
-      return "Email/Password sign-in is disabled in your Firebase Console. Enable it under Authentication → Sign-in method.";
+      return "This sign-in method is disabled in your Firebase Console. Enable it under Authentication → Sign-in method.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return "Google sign-in was cancelled.";
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google sign-in popup. Allow popups for this site and try again.";
+    case "auth/unauthorized-domain":
+      return "This domain is not authorized for Google sign-in. Add it under Firebase Console → Authentication → Settings → Authorized domains.";
+    case "auth/account-exists-with-different-credential":
+      return "An account with this email already exists with a different sign-in method. Sign in with email and password instead.";
     default:
       return error instanceof Error
         ? error.message
@@ -62,6 +111,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(() =>
     isFirebaseConfigured ? Boolean(getFirebaseAuth()) : true
   );
+  const [authError, setAuthError] = useState<string | null>(null);
   const firebaseInfo = getFirebaseProjectInfo();
 
   useEffect(() => {
@@ -70,15 +120,34 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       if (!auth) {
         return;
       }
-      const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
-        if (fbUser?.email) {
-          setUser({ email: fbUser.email, mode: "firebase" });
-        } else {
-          setUser(null);
+      let cancelled = false;
+      const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+        if (!fbUser) {
+          if (!cancelled) {
+            setUser(null);
+            setLoading(false);
+          }
+          return;
         }
-        setLoading(false);
+        try {
+          const email = await requireAdmin(auth, fbUser);
+          if (!cancelled) {
+            setUser({ email, mode: "firebase" });
+            setAuthError(null);
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setUser(null);
+            setAuthError(err instanceof Error ? err.message : NOT_AUTHORIZED_MESSAGE);
+          }
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
       });
-      return () => unsubscribe();
+      return () => {
+        cancelled = true;
+        unsubscribe();
+      };
     }
 
     let cancelled = false;
@@ -108,20 +177,20 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
     if (isFirebaseConfigured) {
       const auth = getFirebaseAuth();
       if (!auth) throw new Error("Firebase Auth is not initialized.");
+      let credential;
       try {
-        const credential = await signInWithEmailAndPassword(
+        credential = await signInWithEmailAndPassword(
           auth,
           email.trim(),
           password
         );
-        setUser({
-          email: credential.user.email ?? email.trim(),
-          mode: "firebase",
-        });
-        return;
       } catch (err) {
         throw new Error(formatFirebaseAuthError(err));
       }
+      const adminEmail = await requireAdmin(auth, credential.user);
+      setAuthError(null);
+      setUser({ email: adminEmail, mode: "firebase" });
+      return;
     }
 
     const res = await fetch("/api/admin/auth", {
@@ -134,6 +203,25 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(data.error || "Invalid credentials.");
     }
     setUser({ email: data.email ?? email.trim(), mode: "local-preview" });
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    const auth = isFirebaseConfigured ? getFirebaseAuth() : null;
+    if (!auth) {
+      throw new Error("Google sign-in needs Firebase to be configured.");
+    }
+    const provider = new GoogleAuthProvider();
+    // Always show the account chooser so editors can pick the right account.
+    provider.setCustomParameters({ prompt: "select_account" });
+    let credential;
+    try {
+      credential = await signInWithPopup(auth, provider);
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+    const adminEmail = await requireAdmin(auth, credential.user);
+    setAuthError(null);
+    setUser({ email: adminEmail, mode: "firebase" });
   }, []);
 
   const signOutAdmin = useCallback(async () => {
@@ -152,7 +240,15 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AdminAuthContext.Provider
-      value={{ user, loading, firebaseInfo, signIn, signOutAdmin }}
+      value={{
+        user,
+        loading,
+        firebaseInfo,
+        authError,
+        signIn,
+        signInWithGoogle,
+        signOutAdmin,
+      }}
     >
       {children}
     </AdminAuthContext.Provider>
