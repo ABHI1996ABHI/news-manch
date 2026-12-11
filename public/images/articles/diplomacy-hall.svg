@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#29151A" />
+      <stop offset="55%" stop-color="#4C1D24" />
+      <stop offset="100%" stop-color="#1C1917" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg5)" />
+  <polygon points="600,115 240,255 960,255" fill="#E7E5E4" fill-opacity="0.16" stroke="#F5F5F4" stroke-opacity="0.45" stroke-width="3" />
+  <rect x="270" y="255" width="660" height="28" fill="#D6D3D1" fill-opacity="0.28" />
+  <g fill="#E7E5E4" fill-opacity="0.24">
+    <rect x="315" y="295" width="44" height="240" rx="4" />
+    <rect x="445" y="295" width="44" height="240" rx="4" />
+    <rect x="578" y="295" width="44" height="240" rx="4" />
+    <rect x="711" y="295" width="44" height="240" rx="4" />
+    <rect x="841" y="295" width="44" height="240" rx="4" />
+  </g>
+  <rect x="230" y="535" width="740" height="26" fill="#D6D3D1" fill-opacity="0.34" />
+  <rect x="180" y="561" width="840" height="32" fill="#A8A29E" fill-opacity="0.24" />
+</svg>

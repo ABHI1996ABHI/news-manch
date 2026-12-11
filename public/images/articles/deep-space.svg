@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <radialGradient id="nebula" cx="58%" cy="44%" r="60%">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.38" />
+      <stop offset="45%" stop-color="#1D4ED8" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#030712" stop-opacity="1" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="#030712" />
+  <rect width="1200" height="675" fill="url(#nebula)" />
+  <g fill="#F8FAFC" fill-opacity="0.8">
+    <circle cx="160" cy="120" r="2" />
+    <circle cx="310" cy="190" r="1.5" />
+    <circle cx="440" cy="95" r="2.5" />
+    <circle cx="890" cy="130" r="2" />
+    <circle cx="1040" cy="210" r="2.5" />
+    <circle cx="980" cy="480" r="1.8" />
+    <circle cx="210" cy="490" r="2.2" />
+  </g>
+  <ellipse cx="660" cy="335" rx="340" ry="115" transform="rotate(-16 660 335)" stroke="#93C5FD" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="8 8" />
+  <circle cx="660" cy="335" r="130" fill="#1E3A8A" />
+  <circle cx="635" cy="310" r="110" fill="#2563EB" fill-opacity="0.55" />
+  <circle cx="348" cy="422" r="26" fill="#F59E0B" />
+  <circle cx="348" cy="422" r="42" stroke="#FDE68A" stroke-opacity="0.5" stroke-width="2" />
+</svg>

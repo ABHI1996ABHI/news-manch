@@ -1,0 +1,100 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { ARTICLES } from "@/data/mock-news";
+import {
+  estimateReadingTimeMinutes,
+  htmlToParagraphs,
+  paragraphsToHtml,
+  sanitizeArticleHtml,
+} from "@/lib/sanitize-html";
+import { Article, ArticleInput } from "@/types/news";
+
+const DATA_DIR = path.join(process.cwd(), ".data");
+const STORE_FILE = path.join(DATA_DIR, "local-preview-articles.json");
+
+function normalizeSeedArticles(): Article[] {
+  return ARTICLES.map((article) => ({
+    ...article,
+    status: article.status ?? "published",
+    contentHtml:
+      article.contentHtml ??
+      paragraphsToHtml(article.content, article.pullQuote),
+  }));
+}
+
+export async function readLocalArticles(): Promise<Article[]> {
+  try {
+    const raw = await readFile(STORE_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Article[];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // Initialize local store on first read or missing file
+  }
+
+  const seeded = normalizeSeedArticles();
+  await writeLocalArticles(seeded);
+  return seeded;
+}
+
+export async function writeLocalArticles(articles: Article[]): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(STORE_FILE, JSON.stringify(articles, null, 2), "utf8");
+}
+
+export function buildArticleRecord(
+  input: ArticleInput,
+  existing?: Article
+): Article {
+  const cleanHtml = sanitizeArticleHtml(input.contentHtml);
+  const paragraphs = htmlToParagraphs(cleanHtml);
+  const nowIso = new Date().toISOString();
+
+  const initials = input.authorName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "ED";
+
+  return {
+    id: existing?.id ?? `art-${Date.now()}`,
+    slug: input.slug,
+    title: input.title.trim(),
+    subtitle: input.subtitle.trim(),
+    excerpt:
+      input.excerpt.trim() ||
+      paragraphs[0]?.slice(0, 200) ||
+      input.subtitle.trim(),
+    content: paragraphs.length > 0 ? paragraphs : [input.subtitle.trim()],
+    contentHtml: cleanHtml,
+    pullQuote: input.pullQuote?.trim() || undefined,
+    category: input.category,
+    author: {
+      id: existing?.author.id ?? `author-${initials.toLowerCase()}`,
+      name: input.authorName.trim() || "Editorial Desk",
+      role: input.authorRole.trim() || "Staff Correspondent",
+      avatarInitials: initials,
+      bio:
+        input.authorBio?.trim() ||
+        existing?.author.bio ||
+        `${input.authorName.trim() || "Editorial Desk"} reports for The Daily Chronicle.`,
+    },
+    status: input.status,
+    publishedAt: existing?.publishedAt ?? nowIso,
+    updatedAt: nowIso,
+    readingTimeMinutes:
+      input.readingTimeMinutes && input.readingTimeMinutes > 0
+        ? input.readingTimeMinutes
+        : estimateReadingTimeMinutes(cleanHtml),
+    imageUrl: input.imageUrl.trim() || "/images/articles/energy-grid.svg",
+    imageCaption:
+      input.imageCaption.trim() || "Editorial illustration for The Daily Chronicle.",
+    tags: input.tags,
+    isFeaturedHero: input.isFeaturedHero,
+    isSubHero: input.isSubHero,
+    isBreaking: input.isBreaking,
+    isTrending: input.isTrending,
+  };
+}

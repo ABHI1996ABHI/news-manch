@@ -1,0 +1,14 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "edition": "enterprise",
+    "database": "news-db",
+    "location": "nam5"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  }
+}

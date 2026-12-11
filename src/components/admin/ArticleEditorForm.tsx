@@ -1,0 +1,693 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CATEGORIES } from "@/data/mock-news";
+import { createCmsArticle, updateCmsArticle } from "@/lib/firestore-cms";
+import {
+  estimateReadingTimeMinutes,
+  paragraphsToHtml,
+  sanitizeArticleHtml,
+  slugifyHeadline,
+} from "@/lib/sanitize-html";
+import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
+
+const PRESET_ILLUSTRATIONS = [
+  { label: "Clean Energy Grid", url: "/images/articles/energy-grid.svg" },
+  { label: "AI & Silicon Chips", url: "/images/articles/ai-chips.svg" },
+  { label: "Global Markets", url: "/images/articles/global-markets.svg" },
+  { label: "Deep Space", url: "/images/articles/deep-space.svg" },
+  { label: "Diplomacy & Policy", url: "/images/articles/diplomacy-hall.svg" },
+  { label: "High-Speed Transit", url: "/images/articles/urban-transit.svg" },
+  { label: "Cinema & Culture", url: "/images/articles/modern-cinema.svg" },
+  { label: "Stadium Floodlights", url: "/images/articles/stadium-lights.svg" },
+];
+
+type ViewMode = "write" | "split" | "preview";
+
+interface ArticleEditorFormProps {
+  mode: "create" | "edit";
+  existingArticle?: Article;
+}
+
+export function ArticleEditorForm({
+  mode,
+  existingArticle,
+}: ArticleEditorFormProps) {
+  const router = useRouter();
+
+  const initialBodyHtml = existingArticle
+    ? existingArticle.contentHtml ||
+      paragraphsToHtml(existingArticle.content, existingArticle.pullQuote)
+    : "<p>DATELINE — Begin your lead paragraph with the essential facts of the report.</p><h2>Key Developments</h2><p>Add background context, data points, and correspondent analysis here.</p><blockquote>Highlight a compelling quote from an interview or primary document.</blockquote>";
+
+  const [viewMode, setViewMode] = useState<ViewMode>("write");
+  const [title, setTitle] = useState(existingArticle?.title ?? "");
+  const [slug, setSlug] = useState(existingArticle?.slug ?? "");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(
+    Boolean(existingArticle)
+  );
+  const [subtitle, setSubtitle] = useState(existingArticle?.subtitle ?? "");
+  const [excerpt, setExcerpt] = useState(existingArticle?.excerpt ?? "");
+  const [contentHtml, setContentHtml] = useState(initialBodyHtml);
+  const [category, setCategory] = useState<CategorySlug>(
+    existingArticle?.category ?? "world"
+  );
+  const [imageUrl, setImageUrl] = useState(
+    existingArticle?.imageUrl ?? PRESET_ILLUSTRATIONS[0].url
+  );
+  const [imageCaption, setImageCaption] = useState(
+    existingArticle?.imageCaption ??
+      "Editorial illustration for The Daily Chronicle."
+  );
+  const [authorName, setAuthorName] = useState(
+    existingArticle?.author.name ?? "Elena Rostova"
+  );
+  const [authorRole, setAuthorRole] = useState(
+    existingArticle?.author.role ?? "Senior Correspondent"
+  );
+  const [authorBio, setAuthorBio] = useState(
+    existingArticle?.author.bio ??
+      "Reports on international policy, technology, and global affairs for The Daily Chronicle."
+  );
+  const [tagsInput, setTagsInput] = useState(
+    existingArticle?.tags.join(", ") ?? "Breaking, Analysis"
+  );
+
+  const [isFeaturedHero, setIsFeaturedHero] = useState(
+    Boolean(existingArticle?.isFeaturedHero)
+  );
+  const [isSubHero, setIsSubHero] = useState(
+    Boolean(existingArticle?.isSubHero)
+  );
+  const [isBreaking, setIsBreaking] = useState(
+    Boolean(existingArticle?.isBreaking)
+  );
+  const [isTrending, setIsTrending] = useState(
+    Boolean(existingArticle?.isTrending)
+  );
+
+  const [savingStatus, setSavingStatus] = useState<ArticleStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleTitleChange = (nextTitle: string) => {
+    setTitle(nextTitle);
+    if (!slugManuallyEdited) {
+      setSlug(slugifyHeadline(nextTitle));
+    }
+  };
+
+  const handleSave = async (targetStatus: ArticleStatus) => {
+    setError(null);
+    const finalSlug = slugifyHeadline(slug || title);
+
+    if (!title.trim()) {
+      setError("Please enter an article headline.");
+      return;
+    }
+    if (!finalSlug) {
+      setError("Please provide a valid URL slug.");
+      return;
+    }
+    if (!subtitle.trim()) {
+      setError("Please enter a subtitle / deck summary.");
+      return;
+    }
+
+    const tags = tagsInput
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+
+    const payload: ArticleInput = {
+      slug: finalSlug,
+      title: title.trim(),
+      subtitle: subtitle.trim(),
+      excerpt: excerpt.trim(),
+      contentHtml,
+      category,
+      authorName,
+      authorRole,
+      authorBio,
+      status: targetStatus,
+      readingTimeMinutes: estimateReadingTimeMinutes(contentHtml),
+      imageUrl: imageUrl.trim() || PRESET_ILLUSTRATIONS[0].url,
+      imageCaption: imageCaption.trim(),
+      tags,
+      isFeaturedHero,
+      isSubHero,
+      isBreaking,
+      isTrending,
+    };
+
+    setSavingStatus(targetStatus);
+    try {
+      if (mode === "edit" && existingArticle) {
+        await updateCmsArticle(existingArticle.id, payload);
+      } else {
+        await createCmsArticle(payload);
+      }
+      router.push("/admin/articles");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save article.");
+    } finally {
+      setSavingStatus(null);
+    }
+  };
+
+  const previewHtml = sanitizeArticleHtml(contentHtml);
+  const previewTags = tagsInput
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const previewReadingTime = estimateReadingTimeMinutes(contentHtml);
+
+  const renderLivePreview = () => (
+    <div className="rounded-xs border border-stone-300 bg-[#faf9f6] p-6 sm:p-8">
+      <div className="mb-4 flex items-center justify-between border-b border-stone-200 pb-2 text-[11px] font-mono uppercase tracking-wider text-stone-500">
+        <span>Live Broadsheet Preview</span>
+        <span>/{slug || "story-slug"}</span>
+      </div>
+
+      <p className="text-xs font-bold uppercase tracking-wider text-red-700">
+        {CATEGORIES.find((c) => c.slug === category)?.name ?? category}
+      </p>
+
+      <h1 className="mt-2 font-editorial text-2xl sm:text-4xl font-bold leading-tight text-stone-950">
+        {title.trim() || "Your Headline Will Appear Here"}
+      </h1>
+
+      <p className="mt-3 text-base sm:text-lg leading-relaxed text-stone-600">
+        {subtitle.trim() ||
+          "Your deck subtitle summarizes the core stakes of the story."}
+      </p>
+
+      <div className="mt-4 flex items-center gap-3 border-b border-stone-200 pb-4 text-xs text-stone-500">
+        <span className="font-bold text-stone-900">
+          By {authorName.trim() || "Editorial Desk"}
+        </span>
+        <span>·</span>
+        <span>{previewReadingTime} min read</span>
+      </div>
+
+      {imageUrl && (
+        <figure className="my-6">
+          <div className="relative aspect-16/9 w-full overflow-hidden rounded-xs border border-stone-200 bg-stone-900">
+            <Image
+              src={imageUrl}
+              alt={imageCaption || "Preview cover"}
+              fill
+              unoptimized
+              sizes="(max-width: 1024px) 100vw, 600px"
+              className="object-cover"
+            />
+          </div>
+          {imageCaption && (
+            <figcaption className="mt-2 text-xs text-stone-500">
+              {imageCaption}
+            </figcaption>
+          )}
+        </figure>
+      )}
+
+      <div
+        className="editorial-prose mt-6"
+        dangerouslySetInnerHTML={{ __html: previewHtml }}
+      />
+
+      {previewTags.length > 0 && (
+        <div className="mt-8 flex flex-wrap gap-1.5 border-t border-stone-200 pt-4">
+          {previewTags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-xs border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-700"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Sticky Studio Action Bar */}
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xs border border-stone-200 bg-white px-4 py-3 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/articles"
+            className="text-xs font-semibold text-stone-500 hover:text-stone-950"
+          >
+            ← Articles
+          </Link>
+          <span className="text-stone-300">|</span>
+          <h1 className="font-editorial text-lg sm:text-xl font-bold text-stone-950">
+            {mode === "create" ? "New Story" : "Edit Story"}
+          </h1>
+          {existingArticle && (
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                (existingArticle.status ?? "published") === "published"
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-amber-50 text-amber-800 border border-amber-200"
+              }`}
+            >
+              {(existingArticle.status ?? "published") === "published"
+                ? "Published"
+                : "Draft"}
+            </span>
+          )}
+        </div>
+
+        {/* View Mode Switcher + Save Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xs border border-stone-300 bg-stone-100 p-0.5 text-xs">
+            {(
+              [
+                { id: "write", label: "Editor" },
+                { id: "split", label: "Split View" },
+                { id: "preview", label: "Live Preview" },
+              ] as { id: ViewMode; label: string }[]
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setViewMode(tab.id)}
+                className={`rounded-xs px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
+                  viewMode === tab.id
+                    ? "bg-white text-stone-950 shadow-2xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            disabled={savingStatus !== null}
+            onClick={() => handleSave("draft")}
+            className="rounded-xs border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-stone-800 hover:border-stone-900 disabled:opacity-50 cursor-pointer"
+          >
+            {savingStatus === "draft" ? "Saving..." : "Save Draft"}
+          </button>
+
+          <button
+            type="button"
+            disabled={savingStatus !== null}
+            onClick={() => handleSave("published")}
+            className="rounded-xs bg-red-700 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer"
+          >
+            {savingStatus === "published"
+              ? "Publishing..."
+              : mode === "edit" &&
+                (existingArticle?.status ?? "published") === "published"
+              ? "Update Published"
+              : "Publish Live"}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xs border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
+
+      {viewMode === "preview" ? (
+        <div className="mx-auto max-w-4xl">{renderLivePreview()}</div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Primary Writing Column */}
+          <div
+            className={
+              viewMode === "split"
+                ? "lg:col-span-6 space-y-5"
+                : "lg:col-span-8 space-y-5"
+            }
+          >
+            <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="story-title"
+                  className="block text-xs font-bold uppercase tracking-wider text-stone-600"
+                >
+                  Headline
+                </label>
+                <input
+                  id="story-title"
+                  type="text"
+                  value={title}
+                  onChange={(e) => handleTitleChange(e.target.value)}
+                  placeholder="Enter a clear, commanding broadsheet headline..."
+                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2.5 font-editorial text-xl font-bold text-stone-950 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="story-slug"
+                  className="block text-xs font-bold uppercase tracking-wider text-stone-600"
+                >
+                  URL Slug
+                </label>
+                <div className="mt-1 flex items-center rounded-xs border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs font-mono text-stone-600">
+                  <span className="text-stone-400">/article/</span>
+                  <input
+                    id="story-slug"
+                    type="text"
+                    value={slug}
+                    onChange={(e) => {
+                      setSlugManuallyEdited(true);
+                      setSlug(e.target.value);
+                    }}
+                    placeholder="url-friendly-story-slug"
+                    className="ml-0.5 flex-1 bg-transparent text-stone-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="story-subtitle"
+                  className="block text-xs font-bold uppercase tracking-wider text-stone-600"
+                >
+                  Subtitle / Deck
+                </label>
+                <textarea
+                  id="story-subtitle"
+                  rows={2}
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  placeholder="One or two sentences framing the significance of the report..."
+                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Rich Text WYSIWYG */}
+            <div>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-stone-600">
+                Story Body
+              </p>
+              <RichTextEditor
+                initialHtml={initialBodyHtml}
+                editorKey={existingArticle?.id ?? "new-article"}
+                onChange={setContentHtml}
+              />
+            </div>
+
+            {/* Card Excerpt */}
+            <div className="rounded-xs border border-stone-200 bg-white p-5">
+              <label
+                htmlFor="story-excerpt"
+                className="block text-xs font-bold uppercase tracking-wider text-stone-600"
+              >
+                Front-Page Card Excerpt &amp; SEO Description{" "}
+                <span className="font-normal text-stone-400">
+                  (Optional — auto-filled from lead paragraph if blank)
+                </span>
+              </label>
+              <textarea
+                id="story-excerpt"
+                rows={2}
+                value={excerpt}
+                onChange={(e) => setExcerpt(e.target.value)}
+                placeholder="Concise summary displayed on homepage and section cards..."
+                className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Right Column: Live Split Preview OR Publishing Settings */}
+          {viewMode === "split" ? (
+            <div className="lg:col-span-6 space-y-5">{renderLivePreview()}</div>
+          ) : (
+            <aside className="lg:col-span-4 space-y-5">
+              {/* Desk & Placements */}
+              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
+                  Desk &amp; Placement
+                </h2>
+
+                <div>
+                  <label
+                    htmlFor="story-category"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Editorial Desk
+                  </label>
+                  <select
+                    id="story-category"
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(e.target.value as CategorySlug)
+                    }
+                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900 focus:border-stone-900 focus:outline-none"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat.slug} value={cat.slug}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-2.5 pt-1 text-sm">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isFeaturedHero}
+                      onChange={(e) => setIsFeaturedHero(e.target.checked)}
+                      className="mt-1 accent-red-700"
+                    />
+                    <span>
+                      <strong className="block text-xs font-bold text-stone-900">
+                        ★ Primary Lead Hero
+                      </strong>
+                      <span className="text-xs text-stone-500">
+                        Feature as the main top headline on the Front Page
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isSubHero}
+                      onChange={(e) => setIsSubHero(e.target.checked)}
+                      className="mt-1 accent-stone-900"
+                    />
+                    <span>
+                      <strong className="block text-xs font-bold text-stone-900">
+                        ◆ Secondary Sub-Hero
+                      </strong>
+                      <span className="text-xs text-stone-500">
+                        Pin to the right-hand hero stack on the Front Page
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isBreaking}
+                      onChange={(e) => setIsBreaking(e.target.checked)}
+                      className="mt-1 accent-amber-600"
+                    />
+                    <span>
+                      <strong className="block text-xs font-bold text-stone-900">
+                        ⚡ Breaking News Ticker
+                      </strong>
+                      <span className="text-xs text-stone-500">
+                        Broadcast headline in the live top breaking news bar
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTrending}
+                      onChange={(e) => setIsTrending(e.target.checked)}
+                      className="mt-1 accent-stone-900"
+                    />
+                    <span>
+                      <strong className="block text-xs font-bold text-stone-900">
+                        ↑ Most Read / Trending
+                      </strong>
+                      <span className="text-xs text-stone-500">
+                        Include in the numbered Most Read Today sidebar
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Cover Art & Caption */}
+              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
+                  Cover Visual
+                </h2>
+
+                {imageUrl && (
+                  <div className="relative aspect-16/9 w-full overflow-hidden rounded-xs border border-stone-200 bg-stone-900">
+                    <Image
+                      src={imageUrl}
+                      alt="Selected cover preview"
+                      fill
+                      unoptimized
+                      sizes="360px"
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="preset-cover"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Editorial Illustration Library
+                  </label>
+                  <select
+                    id="preset-cover"
+                    value={
+                      PRESET_ILLUSTRATIONS.some((p) => p.url === imageUrl)
+                        ? imageUrl
+                        : "custom"
+                    }
+                    onChange={(e) => {
+                      if (e.target.value !== "custom") {
+                        setImageUrl(e.target.value);
+                      }
+                    }}
+                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none"
+                  >
+                    {PRESET_ILLUSTRATIONS.map((item) => (
+                      <option key={item.url} value={item.url}>
+                        {item.label}
+                      </option>
+                    ))}
+                    <option value="custom">Custom Image URL</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="story-image-url"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Image URL
+                  </label>
+                  <input
+                    id="story-image-url"
+                    type="text"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://... or /images/articles/..."
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs font-mono text-stone-800 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="story-image-caption"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Caption &amp; Credit
+                  </label>
+                  <input
+                    id="story-image-caption"
+                    type="text"
+                    value={imageCaption}
+                    onChange={(e) => setImageCaption(e.target.value)}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Author & Tags */}
+              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3.5">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
+                  Byline &amp; Topics
+                </h2>
+
+                <div>
+                  <label
+                    htmlFor="author-name"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Correspondent Name
+                  </label>
+                  <input
+                    id="author-name"
+                    type="text"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="author-role"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Role / Beat
+                  </label>
+                  <input
+                    id="author-role"
+                    type="text"
+                    value={authorRole}
+                    onChange={(e) => setAuthorRole(e.target.value)}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="author-bio"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Author Bio
+                  </label>
+                  <textarea
+                    id="author-bio"
+                    rows={2}
+                    value={authorBio}
+                    onChange={(e) => setAuthorBio(e.target.value)}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-700 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="story-tags"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Topic Tags (comma-separated)
+                  </label>
+                  <input
+                    id="story-tags"
+                    type="text"
+                    value={tagsInput}
+                    onChange={(e) => setTagsInput(e.target.value)}
+                    placeholder="Clean Energy, Geopolitics, Summit"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </aside>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

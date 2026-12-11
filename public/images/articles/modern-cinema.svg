@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" fill="none">
+  <defs>
+    <linearGradient id="bg7" x1="0" y1="0" x2="1200" y2="675" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#431407" />
+      <stop offset="55%" stop-color="#9A3412" />
+      <stop offset="100%" stop-color="#78350F" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg7)" />
+  <rect x="210" y="120" width="780" height="435" rx="18" fill="#1C1917" fill-opacity="0.72" stroke="#FDBA74" stroke-width="3" />
+  <rect x="310" y="175" width="580" height="325" rx="8" fill="#292524" stroke="#FED7AA" stroke-opacity="0.6" stroke-width="2" />
+  <circle cx="600" cy="338" r="88" fill="#F97316" fill-opacity="0.25" stroke="#FDBA74" stroke-width="3" />
+  <polygon points="580,298 580,378 646,338" fill="#FFEDD5" />
+  <g fill="#FDBA74" fill-opacity="0.55">
+    <rect x="240" y="155" width="36" height="26" rx="4" />
+    <rect x="240" y="215" width="36" height="26" rx="4" />
+    <rect x="240" y="275" width="36" height="26" rx="4" />
+    <rect x="240" y="335" width="36" height="26" rx="4" />
+    <rect x="240" y="395" width="36" height="26" rx="4" />
+    <rect x="240" y="455" width="36" height="26" rx="4" />
+    <rect x="924" y="155" width="36" height="26" rx="4" />
+    <rect x="924" y="215" width="36" height="26" rx="4" />
+    <rect x="924" y="275" width="36" height="26" rx="4" />
+    <rect x="924" y="335" width="36" height="26" rx="4" />
+    <rect x="924" y="395" width="36" height="26" rx="4" />
+    <rect x="924" y="455" width="36" height="26" rx="4" />
+  </g>
+</svg>

@@ -1,0 +1,170 @@
+import { cacheTag } from "next/cache";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { ARTICLES, CATEGORIES } from "@/data/mock-news";
+import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import { readLocalArticles } from "@/lib/local-store";
+import { Article, BreakingNewsItem, Category, CategorySlug } from "@/types/news";
+
+/**
+ * Public News Service Layer (Backed by Cloud Firestore)
+ * -----------------------------------------------------
+ * - When `NEXT_PUBLIC_FIREBASE_*` keys are configured, reads published articles
+ *   directly from Cloud Firestore (`articles` collection) and caches results
+ *   with Next.js 16 Cache Components (`cacheTag("news")`).
+ * - Whenever an editor publishes, updates, or deletes an article in `/admin`,
+ *   `/api/admin/revalidate` invalidates `"news"` so changes appear immediately.
+ * - Falls back cleanly to the local preview store when Firebase keys are not set yet.
+ */
+
+function sortByNewest(articles: Article[]): Article[] {
+  return [...articles].sort(
+    (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)
+  );
+}
+
+async function loadPublishedArticles(): Promise<Article[]> {
+  "use cache";
+  cacheTag("news");
+
+  if (isFirebaseConfigured) {
+    try {
+      const db = getFirebaseDb();
+      if (db) {
+        const publishedQuery = query(
+          collection(db, "articles"),
+          where("status", "==", "published")
+        );
+        const snapshot = await getDocs(publishedQuery);
+        if (!snapshot.empty) {
+          const firestoreArticles = snapshot.docs.map((docSnap) => ({
+            ...(docSnap.data() as Article),
+            id: docSnap.id,
+          }));
+          return sortByNewest(firestoreArticles);
+        }
+      }
+    } catch (error) {
+      console.error(
+        "[news-service] Firestore query failed, using fallback articles:",
+        error
+      );
+    }
+    // If Firestore is connected but hasn't been seeded yet, display starter articles
+    return sortByNewest(ARTICLES);
+  }
+
+  const localArticles = await readLocalArticles();
+  return sortByNewest(
+    localArticles.filter((article) => (article.status ?? "published") === "published")
+  );
+}
+
+export async function getCategories(): Promise<Category[]> {
+  "use cache";
+  cacheTag("news");
+  return CATEGORIES;
+}
+
+export async function getCategoryBySlug(
+  slug: string
+): Promise<Category | undefined> {
+  const categories = await getCategories();
+  return categories.find((category) => category.slug === slug);
+}
+
+export async function getAllArticles(): Promise<Article[]> {
+  return loadPublishedArticles();
+}
+
+export async function getBreakingNews(): Promise<BreakingNewsItem[]> {
+  const articles = await loadPublishedArticles();
+  const categories = await getCategories();
+  const categoryNameMap = new Map(categories.map((c) => [c.slug, c.name]));
+
+  const breakingArticles = articles.filter((article) => article.isBreaking);
+  return breakingArticles.map((article) => ({
+    id: `brk-${article.id}`,
+    label: categoryNameMap.get(article.category) ?? article.category,
+    headline: article.title,
+    articleSlug: article.slug,
+    publishedAt: article.publishedAt,
+  }));
+}
+
+export async function getHeroStories(): Promise<{
+  leadStory: Article;
+  subHeroStories: Article[];
+}> {
+  const sorted = await loadPublishedArticles();
+  const fallback = sortByNewest(ARTICLES);
+  const pool = sorted.length > 0 ? sorted : fallback;
+
+  const leadStory =
+    pool.find((article) => article.isFeaturedHero) ?? pool[0];
+  const subHeroCandidates = pool.filter(
+    (article) => article.id !== leadStory.id && article.isSubHero
+  );
+  const subHeroStories =
+    subHeroCandidates.length > 0
+      ? subHeroCandidates.slice(0, 3)
+      : pool.filter((article) => article.id !== leadStory.id).slice(0, 3);
+
+  return { leadStory, subHeroStories };
+}
+
+export async function getTrendingArticles(limit = 5): Promise<Article[]> {
+  const sorted = await loadPublishedArticles();
+  const trending = sorted.filter((article) => article.isTrending);
+  if (trending.length >= limit) {
+    return trending.slice(0, limit);
+  }
+  const rest = sorted.filter((article) => !article.isTrending);
+  return [...trending, ...rest].slice(0, limit);
+}
+
+export async function getLatestArticles(
+  excludeIds: string[] = [],
+  limit = 6
+): Promise<Article[]> {
+  const excluded = new Set(excludeIds);
+  const sorted = await loadPublishedArticles();
+  return sorted.filter((article) => !excluded.has(article.id)).slice(0, limit);
+}
+
+export async function getArticlesByCategory(
+  categorySlug: CategorySlug
+): Promise<Article[]> {
+  const sorted = await loadPublishedArticles();
+  return sorted.filter((article) => article.category === categorySlug);
+}
+
+export async function getArticleBySlug(
+  slug: string
+): Promise<Article | undefined> {
+  const sorted = await loadPublishedArticles();
+  return sorted.find((article) => article.slug === slug);
+}
+
+export async function getRelatedArticles(
+  currentArticle: Article,
+  limit = 3
+): Promise<Article[]> {
+  const sorted = await loadPublishedArticles();
+  const sameCategory = sorted.filter(
+    (article) =>
+      article.category === currentArticle.category &&
+      article.id !== currentArticle.id
+  );
+
+  if (sameCategory.length >= limit) {
+    return sameCategory.slice(0, limit);
+  }
+
+  const fallback = sorted.filter(
+    (article) =>
+      article.id !== currentArticle.id &&
+      !sameCategory.some((item) => item.id === article.id)
+  );
+
+  return [...sameCategory, ...fallback].slice(0, limit);
+}

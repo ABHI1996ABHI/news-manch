@@ -1,0 +1,212 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: articles/{articleId}
+//   - Public readers (unauthenticated): may ONLY read documents where
+//     status == "published". Drafts are strictly inaccessible to the public.
+//   - Authenticated Newsroom Admins (request.auth != null): may read all
+//     articles (published & draft) and create, update, or delete articles.
+//
+// Collection: categories/{categorySlug}
+//   - Public readers: read allowed for navigation and category landing pages.
+//   - Authenticated Newsroom Admins: create, update, delete with schema validation.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNewsroomAdmin() {
+      return isAuthenticated();
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string &&
+        val.size() >= minLen &&
+        val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    function isValidNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) &&
+        val >= minVal &&
+        val <= maxVal;
+    }
+
+    function isValidImageUrl(url) {
+      return isValidString(url, 1, 2048) &&
+        (url.matches("^https://.*") ||
+         url.matches("^http://.*") ||
+         url.matches("^/.*") ||
+         url.matches("^data:image/.*"));
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (
+          isValidString(listVal[0], 0, maxItemLen) &&
+          isValidString(listVal[listVal.size() - 1], 0, maxItemLen)
+        ));
+    }
+
+    function isValidArticleCategory(category) {
+      return category is string &&
+        category in [
+          'world',
+          'technology',
+          'business',
+          'politics',
+          'science',
+          'culture',
+          'sports'
+        ];
+    }
+
+    function isValidArticleStatus(status) {
+      return status is string &&
+        status in ['published', 'draft'];
+    }
+
+    function isValidAuthor(author) {
+      return author is map &&
+        hasOnlyAllowedFields(author, ['id', 'name', 'role', 'avatarInitials', 'bio']) &&
+        hasRequiredFields(author, ['name']) &&
+        isValidString(author.name, 1, 200) &&
+        isValidOptionalString(author, 'id', 0, 128) &&
+        isValidOptionalString(author, 'role', 0, 200) &&
+        isValidOptionalString(author, 'avatarInitials', 0, 16) &&
+        isValidOptionalString(author, 'bio', 0, 2000);
+    }
+
+    function isValidArticle(data) {
+      let allowedKeys = [
+        'id',
+        'slug',
+        'title',
+        'subtitle',
+        'excerpt',
+        'content',
+        'contentHtml',
+        'pullQuote',
+        'category',
+        'author',
+        'status',
+        'publishedAt',
+        'updatedAt',
+        'readingTimeMinutes',
+        'imageUrl',
+        'imageCaption',
+        'tags',
+        'isFeaturedHero',
+        'isSubHero',
+        'isBreaking',
+        'isTrending'
+      ];
+      let requiredKeys = [
+        'id',
+        'slug',
+        'title',
+        'subtitle',
+        'excerpt',
+        'content',
+        'category',
+        'author',
+        'status',
+        'publishedAt',
+        'readingTimeMinutes',
+        'imageUrl',
+        'imageCaption',
+        'tags'
+      ];
+
+      return hasOnlyAllowedFields(data, allowedKeys) &&
+        hasRequiredFields(data, requiredKeys) &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.slug, 1, 200) &&
+        isValidString(data.title, 1, 300) &&
+        isValidString(data.subtitle, 1, 600) &&
+        isValidString(data.excerpt, 0, 1000) &&
+        isValidStringList(data.content, 200, 20000) &&
+        isValidArticleCategory(data.category) &&
+        isValidAuthor(data.author) &&
+        isValidArticleStatus(data.status) &&
+        isValidString(data.publishedAt, 1, 64) &&
+        isValidNumberInRange(data.readingTimeMinutes, 1, 120) &&
+        isValidImageUrl(data.imageUrl) &&
+        isValidString(data.imageCaption, 0, 500) &&
+        isValidStringList(data.tags, 30, 100) &&
+        isValidOptionalString(data, 'contentHtml', 0, 200000) &&
+        isValidOptionalString(data, 'pullQuote', 0, 1000) &&
+        isValidOptionalString(data, 'updatedAt', 0, 64) &&
+        isValidOptionalBool(data, 'isFeaturedHero') &&
+        isValidOptionalBool(data, 'isSubHero') &&
+        isValidOptionalBool(data, 'isBreaking') &&
+        isValidOptionalBool(data, 'isTrending');
+    }
+
+    function isValidCategory(data) {
+      return hasOnlyAllowedFields(data, ['slug', 'name', 'description', 'accentClass']) &&
+        hasRequiredFields(data, ['slug', 'name']) &&
+        isValidString(data.slug, 1, 64) &&
+        isValidString(data.name, 1, 100) &&
+        isValidOptionalString(data, 'description', 0, 1000) &&
+        isValidOptionalString(data, 'accentClass', 0, 200);
+    }
+
+    match /articles/{articleId} {
+      allow read: if isNewsroomAdmin() || resource.data.status == 'published';
+
+      allow create: if isNewsroomAdmin() &&
+        isValidArticle(request.resource.data);
+
+      allow update: if isNewsroomAdmin() &&
+        isValidArticle(request.resource.data) &&
+        areImmutableFieldsUnchanged(['id']);
+
+      allow delete: if isNewsroomAdmin();
+    }
+
+    match /categories/{categorySlug} {
+      allow read: if true;
+
+      allow create: if isNewsroomAdmin() &&
+        isValidCategory(request.resource.data);
+
+      allow update: if isNewsroomAdmin() &&
+        isValidCategory(request.resource.data) &&
+        areImmutableFieldsUnchanged(['slug']);
+
+      allow delete: if isNewsroomAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
