@@ -17,6 +17,11 @@ interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
+// The slug decides the whole page (article vs notFound), so this route
+// blocks on navigation instead of streaming. Streaming would also risk a
+// 200 status for unknown slugs. See next/dist/docs/messages/instant-shell-url-data.md
+export const instant = false;
+
 export async function generateStaticParams() {
   const articles = await getAllArticles();
   return articles.map((article) => ({ slug: article.slug }));
