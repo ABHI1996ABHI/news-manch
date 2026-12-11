@@ -1,0 +1,28 @@
+# Firebase App Hosting: settings shared by every environment.
+#
+# App Hosting merges this file with apphosting.<ENVIRONMENT>.yaml, where
+# <ENVIRONMENT> is the "Environment name" set on the backend in the Firebase
+# console (App Hosting -> news-web -> Settings -> Environment):
+#   staging project    -> "staging"     -> apphosting.staging.yaml
+#   production project -> "production"  -> apphosting.production.yaml
+# Values in the environment file win over the values here.
+#
+# Everything NEXT_PUBLIC_* is compiled into the browser bundle at build time,
+# so it needs BUILD availability. Firebase Web App config is public by design
+# (access is enforced by firestore.rules and Firebase Auth), so it lives here
+# in git. Real secrets never go in these files: use Cloud Secret Manager via
+# `firebase apphosting:secrets:set` and reference them with `secret:`.
+
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  concurrency: 80
+  minInstances: 0
+  maxInstances: 2
+
+env:
+  - variable: NEXT_TELEMETRY_DISABLED
+    value: "1"
+    availability:
+      - BUILD
+      - RUNTIME

@@ -4,6 +4,7 @@ import {
   ADMIN_COOKIE_NAME,
   createPreviewSessionToken,
   getPreviewSession,
+  isPreviewAuthEnabled,
   verifyPreviewCredentials,
 } from "@/lib/admin-session";
 import { isFirebaseConfigured } from "@/lib/firebase";
@@ -25,6 +26,13 @@ export async function POST(request: NextRequest) {
 
   const email = body.email ?? "";
   const password = body.password ?? "";
+
+  if (!isPreviewAuthEnabled) {
+    return NextResponse.json(
+      { error: "Preview login is disabled. Sign in with Firebase Auth." },
+      { status: 403 }
+    );
+  }
 
   if (!verifyPreviewCredentials(email, password)) {
     return NextResponse.json(

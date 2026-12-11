@@ -1,0 +1,27 @@
+# Firebase App Hosting overrides for the "production" environment
+# (Firebase project: theunfilttered). Merged over apphosting.yaml.
+#
+# Fill the REPLACE_ME values from Firebase console -> Project settings ->
+# General -> Your apps -> Web app -> SDK setup and configuration (Config).
+# The deploy pipeline refuses to deploy while any REPLACE_ME remains.
+
+# Production: one warm instance avoids cold starts for readers.
+runConfig:
+  minInstances: 1
+  maxInstances: 10
+
+env:
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: REPLACE_ME # e.g. https://news-web--theunfilttered.us-central1.hosted.app or your custom domain
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: REPLACE_ME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: theunfilttered.firebaseapp.com
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: theunfilttered
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: REPLACE_ME # usually theunfilttered.firebasestorage.app
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: REPLACE_ME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: REPLACE_ME

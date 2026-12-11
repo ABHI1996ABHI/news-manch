@@ -1,0 +1,105 @@
+# Reusable deploy job. Called by staging.yml and production.yml; never run directly.
+#
+# Authenticates to Google Cloud with Workload Identity Federation (no
+# long-lived keys), then deploys the App Hosting backend and the Firestore
+# rules and indexes to the Firebase project behind the chosen .firebaserc alias.
+#
+# Per-environment settings come from the GitHub Environment of the same name
+# (Settings -> Environments -> staging / production -> Variables):
+#   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<num>/locations/global/workloadIdentityPools/github/providers/github-oidc
+#   GCP_SERVICE_ACCOUNT             github-deployer@<project-id>.iam.gserviceaccount.com
+#   APP_URL                         public URL of the backend, used for the smoke test
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "staging or production"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  # Pin the CLI so every deploy (CI or a teammate's laptop) behaves the same.
+  # Bump deliberately, after a staging deploy has been verified.
+  FIREBASE_TOOLS_VERSION: "15.39.0"
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      # One deploy per environment at a time; queue the rest, never cancel mid-rollout.
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check environment configuration
+        env:
+          TARGET: ${{ inputs.environment }}
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SA: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          case "$TARGET" in staging|production) ;; *) echo "::error::Unknown environment '$TARGET'"; exit 1;; esac
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::error::GitHub Environment '$TARGET' is missing GCP_WORKLOAD_IDENTITY_PROVIDER or GCP_SERVICE_ACCOUNT. See docs/DEPLOYMENT.md."
+            exit 1
+          fi
+          if grep -n "REPLACE_ME" "apphosting.$TARGET.yaml"; then
+            echo "::error file=apphosting.$TARGET.yaml::Fill in the REPLACE_ME values before deploying."
+            exit 1
+          fi
+          project=$(node -p "require('./.firebaserc').projects['$TARGET']")
+          echo "Deploying commit $GITHUB_SHA to Firebase project '$project' ($TARGET)"
+          echo "### Deploying \`${GITHUB_SHA::7}\` to **$TARGET** (\`$project\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Deploy App Hosting backend and Firestore rules/indexes
+        env:
+          TARGET: ${{ inputs.environment }}
+        run: |
+          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy \
+            --only apphosting,firestore \
+            --project "$TARGET" \
+            --non-interactive \
+            --message "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA::7} run ${GITHUB_RUN_ID}"
+
+      - name: Smoke test
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::warning::APP_URL is not set for this environment; skipping smoke test."
+            exit 0
+          fi
+          for path in / /admin/login /api/news; do
+            ok=""
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "${APP_URL%/}${path}" || true)
+              if [ "$code" = "200" ]; then ok=1; break; fi
+              echo "$path -> $code (attempt $attempt), retrying in 10s"
+              sleep 10
+            done
+            if [ -z "$ok" ]; then echo "::error::Smoke test failed: ${path} returned ${code}"; exit 1; fi
+            echo "$path -> 200"
+          done
+          echo "Smoke test passed: $APP_URL" >> "$GITHUB_STEP_SUMMARY"

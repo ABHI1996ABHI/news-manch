@@ -1,7 +1,17 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { isFirebaseConfigured } from "@/lib/firebase";
 
 export const ADMIN_COOKIE_NAME = "chronicle_admin_session";
+
+/**
+ * The cookie-based preview login exists only for local development before
+ * Firebase keys are configured. Every deployed environment (staging,
+ * production) has Firebase configured, so preview auth is switched off there:
+ * the default credentials and the default signing secret must never grant
+ * access to a deployed site.
+ */
+export const isPreviewAuthEnabled = !isFirebaseConfigured;
 
 function getSecret(): string {
   return (
@@ -21,6 +31,7 @@ export function verifyPreviewCredentials(
   email: string,
   password: string
 ): boolean {
+  if (!isPreviewAuthEnabled) return false;
   const expected = getPreviewCredentials();
   return (
     email.trim().toLowerCase() === expected.email.trim().toLowerCase() &&
@@ -47,6 +58,7 @@ export function createPreviewSessionToken(email: string): string {
 export function verifyPreviewSessionToken(
   token: string | undefined
 ): { email: string } | null {
+  if (!isPreviewAuthEnabled) return null;
   if (!token || !token.includes(".")) return null;
   const [encoded, signature] = token.split(".");
   if (!encoded || !signature) return null;

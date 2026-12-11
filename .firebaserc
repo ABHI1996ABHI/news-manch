@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "theunfilttered"
+    "default": "theunfilttered-staging",
+    "staging": "theunfilttered-staging",
+    "production": "theunfilttered"
   }
 }

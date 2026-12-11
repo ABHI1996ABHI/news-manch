@@ -10,5 +10,21 @@
     "providers": {
       "emailPassword": true
     }
-  }
+  },
+  "apphosting": [
+    {
+      "backendId": "news-web",
+      "rootDir": "/",
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".next",
+        ".data",
+        ".firebase",
+        ".env*",
+        "firebase-debug.log",
+        "firebase-debug.*.log"
+      ]
+    }
+  ]
 }

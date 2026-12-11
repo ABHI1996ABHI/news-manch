@@ -29,3 +29,11 @@ A modern, SEO-ready editorial news website and Newsroom Admin CMS built with **N
    NEXT_PUBLIC_FIREBASE_APP_ID=...
    ```
 5. Start the dev server (`npm run dev`), sign in at `/admin/login`, and click **Seed 14 Starter Articles** on `/admin` to populate your Firestore `articles` collection.
+
+## Development Workflow & Deployment
+
+- Use the Node version in `.nvmrc` (`nvm use`) and install with `npm ci`.
+- Run `npm run check` (lint, type-check, build) before opening a pull request.
+- Merges to `main` deploy to **staging** automatically. Pushing a `vX.Y.Z` tag deploys to **production** after approval.
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for environments, the release and rollback process, secrets, and one-time setup.
