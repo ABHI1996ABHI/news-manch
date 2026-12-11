@@ -72,8 +72,8 @@ version.
 ## Setting up a new machine
 
 ```bash
-git clone git@github.com:ABHI1996ABHI/news-website.git
-cd news-website
+git clone git@github.com:theunfilteredmanch/news-manch.git
+cd news-manch
 nvm use              # Node version from .nvmrc (24); fnm/volta work too
 npm ci               # exact versions from package-lock.json
 cp .env.example .env.local
@@ -156,8 +156,8 @@ Do this once per environment, staging first.
 With `gcloud` signed in as an Owner of each project:
 
 ```bash
-bash scripts/ci/setup-github-deployer.sh theunfilttered-staging ABHI1996ABHI/news-website
-bash scripts/ci/setup-github-deployer.sh theunfilttered         ABHI1996ABHI/news-website
+bash scripts/ci/setup-github-deployer.sh theunfilttered-staging theunfilteredmanch/news-manch
+bash scripts/ci/setup-github-deployer.sh theunfilttered         theunfilteredmanch/news-manch
 ```
 
 The script creates a `github-deployer` service account with deploy-only

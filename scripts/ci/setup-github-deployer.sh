@@ -6,8 +6,8 @@
 #   bash scripts/ci/setup-github-deployer.sh <firebase-project-id> <github-owner/repo>
 #
 # Example:
-#   bash scripts/ci/setup-github-deployer.sh theunfilttered-staging ABHI1996ABHI/news-website
-#   bash scripts/ci/setup-github-deployer.sh theunfilttered         ABHI1996ABHI/news-website
+#   bash scripts/ci/setup-github-deployer.sh theunfilttered-staging theunfilteredmanch/news-manch
+#   bash scripts/ci/setup-github-deployer.sh theunfilttered         theunfilteredmanch/news-manch
 #
 # Safe to re-run: existing resources are reused.
 set -euo pipefail
