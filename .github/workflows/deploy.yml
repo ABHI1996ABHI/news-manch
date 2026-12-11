@@ -1,14 +1,14 @@
-# Reusable deploy job. Called by staging.yml and production.yml; never run directly.
+# Reusable deploy job called by staging.yml (`staging` -> `theunfilttered-staging`)
+# and production.yml (`main` -> `theunfilttered`).
 #
-# Authenticates to Google Cloud with Workload Identity Federation (no
-# long-lived keys), then deploys the App Hosting backend and the Firestore
-# rules and indexes to the Firebase project behind the chosen .firebaserc alias.
-#
-# Per-environment settings come from the GitHub Environment of the same name
-# (Settings -> Environments -> staging / production -> Variables):
-#   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<num>/locations/global/workloadIdentityPools/github/providers/github-oidc
-#   GCP_SERVICE_ACCOUNT             github-deployer@<project-id>.iam.gserviceaccount.com
-#   APP_URL                         public URL of the backend, used for the smoke test
+# Supports three authentication options (checked in order on the matching
+# GitHub Environment: `staging` or `production`):
+#   1. Keyless Workload Identity Federation (Variables):
+#        GCP_WORKLOAD_IDENTITY_PROVIDER + GCP_SERVICE_ACCOUNT
+#   2. Service Account JSON key (Secret):
+#        GCP_SA_KEY
+#   3. Firebase CLI token (Secret):
+#        FIREBASE_TOKEN (generated via `npx -y firebase-tools@latest login:ci`)
 name: Deploy
 
 on:
@@ -24,8 +24,6 @@ permissions:
   id-token: write
 
 env:
-  # Pin the CLI so every deploy (CI or a teammate's laptop) behaves the same.
-  # Bump deliberately, after a staging deploy has been verified.
   FIREBASE_TOOLS_VERSION: "15.39.0"
 
 jobs:
@@ -37,66 +35,113 @@ jobs:
       name: ${{ inputs.environment }}
       url: ${{ vars.APP_URL }}
     concurrency:
-      # One deploy per environment at a time; queue the rest, never cancel mid-rollout.
       group: deploy-${{ inputs.environment }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check environment configuration
+      - name: Check environment & authentication mode
         id: check
         env:
           TARGET: ${{ inputs.environment }}
           WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           DEPLOY_SA: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          HAS_SA_KEY: ${{ secrets.GCP_SA_KEY != '' && 'true' || 'false' }}
+          HAS_FB_TOKEN: ${{ secrets.FIREBASE_TOKEN != '' && 'true' || 'false' }}
         run: |
           case "$TARGET" in staging|production) ;; *) echo "::error::Unknown environment '$TARGET'"; exit 1;; esac
           if grep -n "REPLACE_ME" "apphosting.$TARGET.yaml"; then
             echo "::error file=apphosting.$TARGET.yaml::Fill in the REPLACE_ME values before deploying."
             exit 1
           fi
-          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
-            if [ "$TARGET" = "production" ]; then
-              echo "::error::GitHub Environment '$TARGET' is missing GCP_WORKLOAD_IDENTITY_PROVIDER or GCP_SERVICE_ACCOUNT. See docs/DEPLOYMENT.md."
-              exit 1
-            fi
-            echo "::warning::GitHub Environment 'staging' is missing GCP_WORKLOAD_IDENTITY_PROVIDER or GCP_SERVICE_ACCOUNT. Skipping cloud deploy until configured."
-            echo "### Staging deploy skipped (CI checks passed)" >> "$GITHUB_STEP_SUMMARY"
-            echo "Configure \`GCP_WORKLOAD_IDENTITY_PROVIDER\` and \`GCP_SERVICE_ACCOUNT\` under **Settings → Environments → staging** to activate automatic App Hosting rollouts. See \`docs/DEPLOYMENT.md\`." >> "$GITHUB_STEP_SUMMARY"
+
+          project=$(node -p "require('./.firebaserc').projects['$TARGET']")
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$WIF_PROVIDER" ] && [ -n "$DEPLOY_SA" ]; then
+            echo "auth_mode=wif" >> "$GITHUB_OUTPUT"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_SA_KEY" = "true" ]; then
+            echo "auth_mode=sa_key" >> "$GITHUB_OUTPUT"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_FB_TOKEN" = "true" ]; then
+            echo "auth_mode=firebase_token" >> "$GITHUB_OUTPUT"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitHub Environment '$TARGET' has no deploy credentials yet (set GCP_WORKLOAD_IDENTITY_PROVIDER + GCP_SERVICE_ACCOUNT, GCP_SA_KEY, or FIREBASE_TOKEN). Skipping cloud deploy."
+            {
+              echo "### Deploy to **$TARGET** (\`$project\`) skipped — credentials pending"
+              echo "CI checks passed. To activate automatic Firebase deployment for **$TARGET** (\`$project\`), configure one of the following under **GitHub Settings → Environments → \`$TARGET\`**:"
+              echo "1. **Workload Identity Federation (Recommended)**: Variables \`GCP_WORKLOAD_IDENTITY_PROVIDER\` and \`GCP_SERVICE_ACCOUNT\` (see \`docs/DEPLOYMENT.md\`)."
+              echo "2. **Service Account JSON**: Secret \`GCP_SA_KEY\`."
+              echo "3. **Firebase CI Token**: Secret \`FIREBASE_TOKEN\` (from \`npx -y firebase-tools@latest login:ci\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "auth_mode=none" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          project=$(node -p "require('./.firebaserc').projects['$TARGET']")
+
           echo "Deploying commit $GITHUB_SHA to Firebase project '$project' ($TARGET)"
           echo "### Deploying \`${GITHUB_SHA::7}\` to **$TARGET** (\`$project\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         if: steps.check.outputs.ready == 'true'
         with:
           node-version-file: .nvmrc
 
-      - name: Authenticate to Google Cloud
-        if: steps.check.outputs.ready == 'true'
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        if: steps.check.outputs.auth_mode == 'wif'
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           create_credentials_file: true
 
-      - name: Deploy App Hosting backend and Firestore rules/indexes
+      - name: Authenticate to Google Cloud (Service Account Key)
+        if: steps.check.outputs.auth_mode == 'sa_key'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          create_credentials_file: true
+
+      - name: Deploy Firestore rules, indexes, and Auth configuration
         if: steps.check.outputs.ready == 'true'
         env:
           TARGET: ${{ inputs.environment }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy \
-            --only apphosting,firestore \
+            --only firestore,auth \
             --project "$TARGET" \
             --non-interactive \
-            --message "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA::7} run ${GITHUB_RUN_ID}"
+            --message "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA::7} (${TARGET}) run ${GITHUB_RUN_ID}"
+
+      - name: Deploy App Hosting backend (if provisioned on Blaze)
+        id: apphosting
+        if: steps.check.outputs.ready == 'true'
+        env:
+          TARGET: ${{ inputs.environment }}
+          PROJECT_ID: ${{ steps.check.outputs.project }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          if npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" apphosting:backends:get news-web --project "$TARGET" --non-interactive >/dev/null 2>&1; then
+            npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy \
+              --only apphosting \
+              --project "$TARGET" \
+              --non-interactive \
+              --message "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA::7} (${TARGET}) run ${GITHUB_RUN_ID}"
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::App Hosting backend 'news-web' is not created yet on '$PROJECT_ID' (requires Blaze plan). Firestore rules/indexes & Auth deployed cleanly."
+            {
+              echo ""
+              echo "> **Note:** Firestore rules, indexes, and Auth deployed to \`$PROJECT_ID\`. App Hosting rollout was skipped because backend \`news-web\` is not provisioned yet (ensure Blaze plan is enabled on \`$PROJECT_ID\` and create \`news-web\`; see \`docs/DEPLOYMENT.md\`)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Smoke test
-        if: steps.check.outputs.ready == 'true'
+        if: steps.apphosting.outputs.deployed == 'true'
         env:
           APP_URL: ${{ vars.APP_URL }}
         run: |

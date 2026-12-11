@@ -34,6 +34,7 @@ A modern, SEO-ready editorial news website and Newsroom Admin CMS built with **N
 
 - Use the Node version in `.nvmrc` (`nvm use`) and install with `npm ci`.
 - Run `npm run check` (lint, type-check, build) before opening a pull request.
-- Merges to `main` deploy to **staging** automatically. Pushing a `vX.Y.Z` tag deploys to **production** after approval.
+- **Stage 1 (`staging` branch)**: Merge feature PRs into `staging` to run CI and deploy to Staging Firebase (`theunfilttered-staging`).
+- **Stage 2 (`main` branch)**: Promote `staging` → `main` via PR to run CI and deploy to Main/Production Firebase (`theunfilttered`).
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for environments, the release and rollback process, secrets, and one-time setup.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for environments, GitHub Environment setup, secrets, and rollback steps.

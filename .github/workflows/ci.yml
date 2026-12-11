@@ -1,11 +1,11 @@
 # Quality gate: lint, type-check and production build.
-# Runs on every pull request, and is called by the staging and production
-# pipelines so nothing deploys without passing the same checks.
+# Runs on every pull request into staging or main, and is called by both the
+# staging and production pipelines so nothing deploys without passing checks.
 name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [staging, main]
   workflow_call:
 
 permissions:
@@ -55,4 +55,8 @@ jobs:
           node -e 'JSON.parse(require("fs").readFileSync("firebase.json","utf8")); JSON.parse(require("fs").readFileSync(".firebaserc","utf8"))'
           for f in apphosting.yaml apphosting.staging.yaml apphosting.production.yaml; do
             test -f "$f" || { echo "::error file=$f::missing"; exit 1; }
+            if grep -n "REPLACE_ME" "$f"; then
+              echo "::error file=$f::Replace all REPLACE_ME placeholders before deploying."
+              exit 1
+            fi
           done

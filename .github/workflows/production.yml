@@ -1,13 +1,11 @@
-# Production releases are cut by pushing a version tag on main, e.g.
-#   git tag -a v1.4.0 -m "v1.4.0" && git push origin v1.4.0
-# The deploy pauses for approval from a required reviewer on the
-# "production" GitHub Environment.
-#
-# Rollback: Actions -> Production -> Run workflow -> pick the previous tag.
+# Stage 2: Merging `staging` into `main` (or pushing a `v*.*.*` release tag)
+# runs CI and deploys to the Main / Production Firebase project (`theunfilttered`).
+# Configure optional required reviewers under GitHub Settings -> Environments -> production.
 name: Production
 
 on:
   push:
+    branches: [main]
     tags: ["v*.*.*"]
   workflow_dispatch:
 
@@ -15,34 +13,13 @@ permissions:
   contents: read
 
 jobs:
-  guard:
-    name: Release guard
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Only tagged commits that are already on main
-        run: |
-          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
-            echo "::error::Production deploys run from a version tag (got $GITHUB_REF_TYPE '$GITHUB_REF_NAME'). Choose a tag in 'Use workflow from'."
-            exit 1
-          fi
-          git fetch origin main --quiet
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tag $GITHUB_REF_NAME points at a commit that is not on main. Merge through a pull request first."
-            exit 1
-          fi
-          echo "Releasing $GITHUB_REF_NAME (${GITHUB_SHA::7})"
-
   ci:
-    needs: guard
     uses: ./.github/workflows/ci.yml
 
   deploy:
     needs: ci
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     permissions:
       contents: read
       id-token: write

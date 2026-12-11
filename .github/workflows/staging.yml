@@ -1,9 +1,10 @@
-# Every merge to main is checked and deployed to staging automatically.
+# Stage 1: Every push or merged PR on the `staging` branch runs CI and deploys
+# to the Staging Firebase project (`theunfilttered-staging`).
 name: Staging
 
 on:
   push:
-    branches: [main]
+    branches: [staging]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ jobs:
   deploy:
     needs: ci
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     permissions:
       contents: read
       id-token: write
