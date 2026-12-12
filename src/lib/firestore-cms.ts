@@ -38,7 +38,11 @@ function createArticlePayload(
   existing?: Article
 ): Article {
   const cleanHtml = sanitizeArticleHtml(input.contentHtml);
-  const paragraphs = htmlToParagraphs(cleanHtml);
+  // `content` is the plain-text fallback; Firestore rules allow at most 200
+  // items of 20,000 chars. The full article always lives in contentHtml.
+  const paragraphs = htmlToParagraphs(cleanHtml)
+    .slice(0, 200)
+    .map((p) => p.slice(0, 20000));
   const nowIso = new Date().toISOString();
 
   const initials =

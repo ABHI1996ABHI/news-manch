@@ -13,7 +13,7 @@ import {
   slugifyHeadline,
 } from "@/lib/sanitize-html";
 import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
-import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
 
 const PRESET_ILLUSTRATIONS = [
   { label: "Clean Energy Grid", url: "/images/articles/energy-grid.svg" },
