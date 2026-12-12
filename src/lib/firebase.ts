@@ -34,7 +34,7 @@ export function getFirebaseApp(): FirebaseApp | null {
 }
 
 const firestoreDatabaseId =
-  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || "news-db";
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_ID || "news";
 
 export function getFirebaseDb(): Firestore | null {
   const app = getFirebaseApp();

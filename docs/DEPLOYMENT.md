@@ -17,7 +17,7 @@ feature branch ──PR──▶ staging ──auto──▶ STAGING FIREBASE (t
 | **Stage 2: Production** | `main` | `production.yml` | `theunfilttered` (`production`) | `apphosting.production.yaml` |
 | **PR Quality Gate** | PRs → `staging` or `main` | `ci.yml` | — (build, lint, type-check, config validation) | — |
 
-The two environments are completely separate Firebase projects (`news-db` Firestore databases and Firebase Auth user pools), so staging can never read or write production data.
+The two environments are completely separate Firebase projects (`news` Firestore databases (standard edition) and Firebase Auth user pools), so staging can never read or write production data.
 
 ## Day-to-day workflow
 

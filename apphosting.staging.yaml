@@ -22,4 +22,4 @@ env:
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
     value: "1:1040116359494:web:bb2a288a0c2f770faf8547"
   - variable: NEXT_PUBLIC_FIREBASE_DATABASE_ID
-    value: "news-db"
+    value: "news"

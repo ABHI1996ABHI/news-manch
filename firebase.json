@@ -2,8 +2,7 @@
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json",
-    "edition": "enterprise",
-    "database": "news-db",
+    "database": "news",
     "location": "nam5"
   },
   "auth": {
