@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-xl py-20 text-center">
-      <p className="text-xs font-bold uppercase tracking-widest text-red-700">
+      <p className="text-xs font-bold uppercase tracking-widest text-brand-600">
         404 — Dispatch Not Found
       </p>
       <h1 className="mt-3 font-editorial text-4xl font-bold text-stone-950">

@@ -35,7 +35,7 @@ export function HeroSection({ leadStory, subHeroStories }: HeroSectionProps) {
             <div className="flex items-center gap-2.5 text-xs">
               <Link
                 href={`/category/${leadStory.category}`}
-                className="font-bold uppercase tracking-wider text-red-700 hover:underline"
+                className="font-bold uppercase tracking-wider text-brand-600 hover:underline"
               >
                 {leadStory.category}
               </Link>
@@ -81,7 +81,7 @@ export function HeroSection({ leadStory, subHeroStories }: HeroSectionProps) {
                 <div className="flex-1 min-w-0">
                   <Link
                     href={`/category/${story.category}`}
-                    className="text-[11px] font-bold uppercase tracking-wider text-red-700 hover:underline"
+                    className="text-[11px] font-bold uppercase tracking-wider text-brand-600 hover:underline"
                   >
                     {story.category}
                   </Link>

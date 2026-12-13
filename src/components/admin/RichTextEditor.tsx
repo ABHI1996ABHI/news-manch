@@ -38,7 +38,8 @@ const MAX_HTML_LENGTH = 200_000;
 
 const TEXT_COLORS = [
   { name: "Ink", value: "#1c1917" },
-  { name: "Chronicle red", value: "#b91c1c" },
+  { name: "Manch orange", value: "#b8431a" },
+  { name: "News red", value: "#b91c1c" },
   { name: "Slate", value: "#57534e" },
   { name: "Blue", value: "#1d4ed8" },
   { name: "Green", value: "#15803d" },

@@ -7,6 +7,26 @@
     Georgia, "Times New Roman", Times, serif;
 }
 
+/* Brand: The Unfiltered Manch (from the logo). brand-500 is the logo
+   orange; use brand-600+ behind white text for 4.5:1 contrast. */
+@theme {
+  --color-brand-50: #fdf3ee;
+  --color-brand-100: #fbe3d6;
+  --color-brand-200: #f6c3a9;
+  --color-brand-300: #ef9b73;
+  --color-brand-400: #e5703f;
+  --color-brand-500: #d4501f;
+  --color-brand-600: #b8431a;
+  --color-brand-700: #963617;
+  --color-brand-800: #7a2e17;
+  --color-brand-900: #642816;
+  --color-ink-600: #4a4b5a;
+  --color-ink-700: #3a3b48;
+  --color-ink-800: #31323e;
+  --color-ink-900: #2a2b36;
+  --color-ink-950: #1d1e26;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -69,7 +89,7 @@ body {
 
 .editorial-prose blockquote {
   margin: 1.75rem 0;
-  border-left: 4px solid #b91c1c;
+  border-left: 4px solid #b8431a;
   background: #ffffff;
   padding: 1.15rem 1.4rem;
   font-family: var(--font-editorial-serif);
@@ -96,7 +116,7 @@ body {
 }
 
 .editorial-prose a {
-  color: #b91c1c;
+  color: #b8431a;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -177,7 +197,7 @@ body {
 
 .editorial-prose figcaption {
   margin-top: 0.5rem;
-  border-left: 2px solid #b91c1c;
+  border-left: 2px solid #b8431a;
   padding-left: 0.6rem;
   font-size: 0.8rem;
   line-height: 1.5;
@@ -247,7 +267,7 @@ body {
 .tiptap-canvas .ProseMirror-selectednode,
 .tiptap-canvas figure.ProseMirror-selectednode,
 .tiptap-canvas div[data-youtube-video].ProseMirror-selectednode {
-  outline: 3px solid #b91c1c;
+  outline: 3px solid #b8431a;
   outline-offset: 2px;
 }
 

@@ -1,7 +1,7 @@
 export const siteConfig = {
-  name: "The Daily Chronicle",
-  shortName: "Chronicle",
-  tagline: "Independent Journalism for a Connected World",
+  name: "The Unfiltered Manch",
+  shortName: "Unfiltered Manch",
+  tagline: "News Without Filters",
   description:
     "Breaking news, investigative reporting, and in-depth analysis across entertainment, travel, fashion, business, lifestyle, politics, auto, world affairs, technology, and more.",
   edition: "International Edition",

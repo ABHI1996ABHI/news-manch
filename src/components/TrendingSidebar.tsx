@@ -15,7 +15,7 @@ export function TrendingSidebar({ articles }: TrendingSidebarProps) {
         <h2 className="text-xs font-bold uppercase tracking-widest text-stone-950">
           Most Read Today
         </h2>
-        <span className="text-[11px] font-mono uppercase text-red-700">
+        <span className="text-[11px] font-mono uppercase text-brand-600">
           Trending
         </span>
       </div>
@@ -34,7 +34,7 @@ export function TrendingSidebar({ articles }: TrendingSidebarProps) {
             <div className="min-w-0 flex-1">
               <Link
                 href={`/category/${article.category}`}
-                className="text-[10px] font-bold uppercase tracking-wider text-red-700 hover:underline"
+                className="text-[10px] font-bold uppercase tracking-wider text-brand-600 hover:underline"
               >
                 {article.category}
               </Link>

@@ -12,6 +12,8 @@ interface CategorySpotlightsProps {
 }
 
 export function CategorySpotlights({ sections }: CategorySpotlightsProps) {
+  // Only show sections that have stories; new categories appear once used.
+  if (!sections.some((s) => s.articles.length > 0)) return null;
   return (
     <section aria-label="Coverage by section" className="pt-10">
       <div className="flex items-baseline justify-between border-b-2 border-stone-900 pb-3">
@@ -24,7 +26,7 @@ export function CategorySpotlights({ sections }: CategorySpotlightsProps) {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {sections.map(({ category, articles }) => (
+        {sections.filter((s) => s.articles.length > 0).map(({ category, articles }) => (
           <div
             key={category.slug}
             className="flex flex-col rounded-xs border border-stone-200 bg-white p-5"
@@ -32,13 +34,13 @@ export function CategorySpotlights({ sections }: CategorySpotlightsProps) {
             <div className="flex items-center justify-between border-b border-stone-200 pb-3">
               <Link
                 href={`/category/${category.slug}`}
-                className="font-editorial text-xl font-bold text-stone-950 hover:text-red-700 transition-colors"
+                className="font-editorial text-xl font-bold text-stone-950 hover:text-brand-600 transition-colors"
               >
                 {category.name}
               </Link>
               <Link
                 href={`/category/${category.slug}`}
-                className="text-xs font-semibold uppercase tracking-wider text-red-700 hover:underline"
+                className="text-xs font-semibold uppercase tracking-wider text-brand-600 hover:underline"
               >
                 View All →
               </Link>

@@ -80,7 +80,7 @@ export function buildArticleRecord(
       bio:
         input.authorBio?.trim() ||
         existing?.author.bio ||
-        `${input.authorName.trim() || "Editorial Desk"} reports for The Daily Chronicle.`,
+        `${input.authorName.trim() || "Editorial Desk"} reports for The Unfiltered Manch.`,
     },
     status: input.status,
     ...resolvePublishTime(input, existing),
@@ -91,7 +91,7 @@ export function buildArticleRecord(
         : estimateReadingTimeMinutes(cleanHtml),
     imageUrl: input.imageUrl.trim() || "/images/articles/energy-grid.svg",
     imageCaption:
-      input.imageCaption.trim() || "Editorial illustration for The Daily Chronicle.",
+      input.imageCaption.trim() || "Editorial illustration for The Unfiltered Manch.",
     tags: input.tags,
     isFeaturedHero: input.isFeaturedHero,
     isSubHero: input.isSubHero,

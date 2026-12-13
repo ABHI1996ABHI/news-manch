@@ -90,7 +90,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <span className="mx-2">/</span>
         <Link
           href={`/category/${article.category}`}
-          className="font-semibold uppercase tracking-wider text-red-700 hover:underline"
+          className="font-semibold uppercase tracking-wider text-brand-600 hover:underline"
         >
           {category?.name ?? article.category}
         </Link>
@@ -168,7 +168,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 </p>
 
                 {index === 1 && article.pullQuote && (
-                  <blockquote className="my-8 border-l-4 border-red-700 bg-white px-6 py-5 font-editorial text-xl sm:text-2xl italic leading-snug text-stone-900 shadow-2xs">
+                  <blockquote className="my-8 border-l-4 border-brand-500 bg-white px-6 py-5 font-editorial text-xl sm:text-2xl italic leading-snug text-stone-900 shadow-2xs">
                     “{article.pullQuote}”
                   </blockquote>
                 )}
@@ -223,7 +223,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </h2>
             <Link
               href={`/category/${article.category}`}
-              className="text-xs font-semibold uppercase tracking-wider text-red-700 hover:underline"
+              className="text-xs font-semibold uppercase tracking-wider text-brand-600 hover:underline"
             >
               More in {category?.name ?? article.category} →
             </Link>

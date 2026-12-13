@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Category } from "@/types/news";
@@ -14,19 +15,19 @@ export function Footer({ categories }: FooterProps) {
           <div className="md:col-span-5">
             <Link
               href="/"
-              className="font-editorial text-2xl sm:text-3xl font-bold text-white"
+              aria-label={`${siteConfig.name} — home`}
+              className="inline-block rounded-md bg-white px-4 py-3"
             >
-              {siteConfig.name}
+              <Image
+                src="/brand/the-unfiltered-manch-logo.webp"
+                alt={siteConfig.name}
+                width={811}
+                height={250}
+                className="h-12 w-auto"
+              />
             </Link>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-stone-400">
               {siteConfig.description}
-            </p>
-            <p className="mt-4 text-xs text-stone-500">
-              Data architecture powered by{" "}
-              <code className="rounded bg-stone-900 px-1.5 py-0.5 text-stone-300">
-                src/lib/news-service.ts
-              </code>{" "}
-              — ready to connect your live News API or Headless CMS.
             </p>
           </div>
 
@@ -58,33 +59,17 @@ export function Footer({ categories }: FooterProps) {
 
           <div className="md:col-span-3">
             <h3 className="text-xs font-bold uppercase tracking-widest text-white">
-              Developer Feeds
+              About
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li>
-                <Link
-                  href="/api/news"
-                  className="text-stone-400 hover:text-white transition-colors"
-                >
-                  All Articles JSON (/api/news)
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/api/news?category=technology"
-                  className="text-stone-400 hover:text-white transition-colors"
-                >
-                  Tech Feed (/api/news?category=technology)
-                </Link>
-              </li>
-            </ul>
+            <p className="mt-4 text-sm leading-relaxed text-stone-400">
+              {siteConfig.tagline}. Independent journalism you can trust.
+            </p>
           </div>
         </div>
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-stone-800 pt-6 text-xs text-stone-500">
           <p>
-            © 2026 {siteConfig.name}. Built with Next.js, TypeScript, and
-            Tailwind CSS.
+            © 2026 {siteConfig.name}. All rights reserved.
           </p>
           <p>{siteConfig.edition}</p>
         </div>

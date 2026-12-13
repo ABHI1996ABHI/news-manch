@@ -33,7 +33,7 @@ export function ArticleCard({
           <div className="mb-2">
             <Link
               href={`/category/${article.category}`}
-              className="text-[11px] font-bold uppercase tracking-wider text-red-700 hover:underline"
+              className="text-[11px] font-bold uppercase tracking-wider text-brand-600 hover:underline"
             >
               {article.category}
             </Link>

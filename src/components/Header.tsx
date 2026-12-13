@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Category } from "@/types/news";
@@ -52,32 +53,23 @@ export function Header({ categories, latestEditionDate }: HeaderProps) {
               <span className="hidden sm:inline text-stone-300">|</span>
               <span className="hidden sm:inline">{siteConfig.edition}</span>
             </div>
-            <div className="flex items-center gap-4">
-              <Link
-                href="/api/news"
-                className="font-mono text-[11px] font-medium text-stone-600 hover:text-stone-950 underline underline-offset-2"
-              >
-                JSON Feed
-              </Link>
-              <Link
-                href="/admin"
-                className="rounded-xs bg-stone-900 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-red-700 transition-colors"
-              >
-                Admin CMS
-              </Link>
-            </div>
+            <span className="hidden sm:inline font-semibold uppercase tracking-wider text-brand-600">
+              {siteConfig.tagline}
+            </span>
           </div>
 
           {/* Masthead */}
-          <div className="py-6 sm:py-8 text-center">
-            <Link href="/" className="inline-block group">
-              <span className="block font-editorial text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-stone-950 group-hover:text-stone-800 transition-colors">
-                {siteConfig.name}
-              </span>
+          <div className="py-5 sm:py-6 flex justify-center">
+            <Link href="/" aria-label={`${siteConfig.name} — home`} className="inline-block">
+              <Image
+                src="/brand/the-unfiltered-manch-logo.webp"
+                alt={siteConfig.name}
+                width={811}
+                height={250}
+                priority
+                className="h-16 w-auto sm:h-20 md:h-24"
+              />
             </Link>
-            <p className="mt-2 text-xs sm:text-sm tracking-widest uppercase text-stone-500">
-              {siteConfig.tagline}
-            </p>
           </div>
         </div>
       </header>

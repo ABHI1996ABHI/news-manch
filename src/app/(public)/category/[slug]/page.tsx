@@ -60,7 +60,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             Home
           </Link>
           <span className="mx-2">/</span>
-          <span className="font-semibold uppercase tracking-wider text-red-700">
+          <span className="font-semibold uppercase tracking-wider text-brand-600">
             {category.name}
           </span>
         </nav>
@@ -118,7 +118,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </Link>
 
             <div className="lg:col-span-5">
-              <span className="inline-block rounded-xs border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-700 bg-red-50 border-red-200">
+              <span className="inline-block rounded-xs border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 border-brand-200">
                 Section Lead
               </span>
 
