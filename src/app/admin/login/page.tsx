@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { siteConfig } from "@/config/site";
 import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
@@ -58,19 +59,23 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-stone-950 px-4 py-12 text-stone-100">
+    <div className="min-h-screen flex flex-col justify-center bg-ink-950 px-4 py-12 text-stone-100">
       <div className="mx-auto w-full max-w-md">
         {/* Masthead Brand */}
         <div className="text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-red-500">
-            Newsroom Studio
-          </p>
-          <h1 className="mt-2 font-editorial text-3xl sm:text-4xl font-bold text-white">
-            {siteConfig.name}
+          <div className="mx-auto inline-block rounded-lg bg-white px-5 py-3">
+            <Image
+              src="/brand/the-unfiltered-manch-logo.webp"
+              alt={siteConfig.name}
+              width={811}
+              height={250}
+              priority
+              className="h-14 w-auto"
+            />
+          </div>
+          <h1 className="mt-4 text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">
+            Newsroom sign-in
           </h1>
-          <p className="mt-1.5 text-sm text-stone-400">
-            Editorial CMS &amp; Publishing Console
-          </p>
         </div>
 
         {/* Backend Connection Status Pill */}
@@ -148,7 +153,7 @@ export default function AdminLoginPage() {
                     ? "editor@yourdomain.com"
                     : "admin@chronicle.local"
                 }
-                className="mt-1.5 w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-2.5 text-sm text-white placeholder-stone-500 focus:border-red-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-2.5 text-sm text-white placeholder-stone-500 focus:border-brand-500 focus:outline-none"
               />
             </div>
 
@@ -167,14 +172,14 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="mt-1.5 w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-2.5 text-sm text-white placeholder-stone-500 focus:border-red-500 focus:outline-none"
+                className="mt-1.5 w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-2.5 text-sm text-white placeholder-stone-500 focus:border-brand-500 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xs bg-red-700 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-white hover:bg-red-600 disabled:opacity-50 transition-colors cursor-pointer"
+              className="w-full rounded-xs bg-brand-600 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-white hover:bg-brand-700 disabled:opacity-50 transition-colors cursor-pointer"
             >
               {submitting ? "Signing In..." : "Sign In to Newsroom"}
             </button>

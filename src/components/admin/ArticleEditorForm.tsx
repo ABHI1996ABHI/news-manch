@@ -15,6 +15,8 @@ import {
 import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
 import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+import { StatusBadge, btnPrimary, btnSecondary } from "@/components/admin/ui";
+import { BoltIcon, LayersIcon, StarIcon, TrendingIcon } from "@/components/admin/icons";
 import {
   displayStatus,
   publishTimeMs,
@@ -70,7 +72,7 @@ export function ArticleEditorForm({
   );
   const [imageCaption, setImageCaption] = useState(
     existingArticle?.imageCaption ??
-      "Editorial illustration for The Daily Chronicle."
+      "Editorial illustration for The Unfiltered Manch."
   );
   const [authorName, setAuthorName] = useState(
     existingArticle?.author.name ?? "Elena Rostova"
@@ -80,7 +82,7 @@ export function ArticleEditorForm({
   );
   const [authorBio, setAuthorBio] = useState(
     existingArticle?.author.bio ??
-      "Reports on international policy, technology, and global affairs for The Daily Chronicle."
+      "Reports on international policy, technology, and global affairs for The Unfiltered Manch."
   );
   const [tagsInput, setTagsInput] = useState(
     existingArticle?.tags.join(", ") ?? "Breaking, Analysis"
@@ -203,7 +205,7 @@ export function ArticleEditorForm({
         <span>/{slug || "story-slug"}</span>
       </div>
 
-      <p className="text-xs font-bold uppercase tracking-wider text-red-700">
+      <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
         {CATEGORIES.find((c) => c.slug === category)?.name ?? category}
       </p>
 
@@ -267,7 +269,7 @@ export function ArticleEditorForm({
   return (
     <div className="space-y-6">
       {/* Sticky Studio Action Bar */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xs border border-stone-200 bg-white px-4 py-3 shadow-2xs">
+      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/articles"
@@ -277,7 +279,7 @@ export function ArticleEditorForm({
           </Link>
           <span className="text-stone-300">|</span>
           <h1 className="font-editorial text-lg sm:text-xl font-bold text-stone-950">
-            {mode === "create" ? "New Story" : "Edit Story"}
+            {mode === "create" ? "New story" : "Edit story"}
           </h1>
           {existingArticle && (
             <StatusBadge status={displayStatus(existingArticle)} />
@@ -313,7 +315,7 @@ export function ArticleEditorForm({
             type="button"
             disabled={savingStatus !== null}
             onClick={() => handleSave("draft")}
-            className="rounded-xs border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-stone-800 hover:border-stone-900 disabled:opacity-50 cursor-pointer"
+            className={btnSecondary}
           >
             {savingStatus === "draft" ? "Saving..." : "Save Draft"}
           </button>
@@ -322,7 +324,7 @@ export function ArticleEditorForm({
             type="button"
             disabled={savingStatus !== null}
             onClick={() => handleSave("published")}
-            className="rounded-xs bg-red-700 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer"
+            className={btnPrimary}
           >
             {savingStatus === "published"
               ? isFutureSchedule
@@ -356,7 +358,7 @@ export function ArticleEditorForm({
                 : "lg:col-span-8 space-y-5"
             }
           >
-            <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+            <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
               <div>
                 <label
                   htmlFor="story-title"
@@ -370,7 +372,7 @@ export function ArticleEditorForm({
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Enter a clear, commanding broadsheet headline..."
-                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2.5 font-editorial text-xl font-bold text-stone-950 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2.5 font-editorial text-xl font-bold text-stone-950 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
 
@@ -410,7 +412,7 @@ export function ArticleEditorForm({
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder="One or two sentences framing the significance of the report..."
-                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+                  className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
             </div>
@@ -428,7 +430,7 @@ export function ArticleEditorForm({
             </div>
 
             {/* Card Excerpt */}
-            <div className="rounded-xs border border-stone-200 bg-white p-5">
+            <div className="rounded-lg border border-stone-200 bg-white p-5">
               <label
                 htmlFor="story-excerpt"
                 className="block text-xs font-bold uppercase tracking-wider text-stone-600"
@@ -444,7 +446,7 @@ export function ArticleEditorForm({
                 value={excerpt}
                 onChange={(e) => setExcerpt(e.target.value)}
                 placeholder="Concise summary displayed on homepage and section cards..."
-                className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-stone-900 focus:outline-none"
+                className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               />
             </div>
           </div>
@@ -455,7 +457,7 @@ export function ArticleEditorForm({
           ) : (
             <aside className="lg:col-span-4 space-y-5">
               {/* Publishing schedule */}
-              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-3">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
                   Publishing
                 </h2>
@@ -473,7 +475,7 @@ export function ArticleEditorForm({
                       type="datetime-local"
                       value={publishAtLocal}
                       onChange={(e) => setPublishAtLocal(e.target.value)}
-                      className="w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                      className="w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     />
                     {publishAtLocal && (
                       <button
@@ -502,7 +504,7 @@ export function ArticleEditorForm({
               </div>
 
               {/* Search & social */}
-              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-3">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
                   Search &amp; Social (SEO)
                 </h2>
@@ -523,7 +525,7 @@ export function ArticleEditorForm({
                     value={seoTitle}
                     onChange={(e) => setSeoTitle(e.target.value)}
                     placeholder={title || "Defaults to the headline"}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div>
@@ -543,7 +545,7 @@ export function ArticleEditorForm({
                     value={seoDescription}
                     onChange={(e) => setSeoDescription(e.target.value)}
                     placeholder={excerpt || subtitle || "Defaults to the card excerpt"}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
                 <div className="rounded-xs border border-stone-200 bg-stone-50 p-3">
@@ -566,7 +568,7 @@ export function ArticleEditorForm({
               </div>
 
               {/* Desk & Placements */}
-              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
                   Desk &amp; Placement
                 </h2>
@@ -584,7 +586,7 @@ export function ArticleEditorForm({
                     onChange={(e) =>
                       setCategory(e.target.value as CategorySlug)
                     }
-                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat.slug} value={cat.slug}>
@@ -600,14 +602,14 @@ export function ArticleEditorForm({
                       type="checkbox"
                       checked={isFeaturedHero}
                       onChange={(e) => setIsFeaturedHero(e.target.checked)}
-                      className="mt-1 accent-red-700"
+                      className="mt-1 accent-brand-600"
                     />
                     <span>
                       <strong className="block text-xs font-bold text-stone-900">
-                        ★ Primary Lead Hero
+                        <StarIcon className="mr-1 inline h-3.5 w-3.5 text-brand-600" />Lead story
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Feature as the main top headline on the Front Page
+                        The big top story on the home page
                       </span>
                     </span>
                   </label>
@@ -621,10 +623,10 @@ export function ArticleEditorForm({
                     />
                     <span>
                       <strong className="block text-xs font-bold text-stone-900">
-                        ◆ Secondary Sub-Hero
+                        <LayersIcon className="mr-1 inline h-3.5 w-3.5" />Side story
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Pin to the right-hand hero stack on the Front Page
+                        Shown next to the lead story on the home page
                       </span>
                     </span>
                   </label>
@@ -638,10 +640,10 @@ export function ArticleEditorForm({
                     />
                     <span>
                       <strong className="block text-xs font-bold text-stone-900">
-                        ⚡ Breaking News Ticker
+                        <BoltIcon className="mr-1 inline h-3.5 w-3.5 text-brand-700" />Breaking ticker
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Broadcast headline in the live top breaking news bar
+                        Scrolls in the breaking-news bar at the top
                       </span>
                     </span>
                   </label>
@@ -655,10 +657,10 @@ export function ArticleEditorForm({
                     />
                     <span>
                       <strong className="block text-xs font-bold text-stone-900">
-                        ↑ Most Read / Trending
+                        <TrendingIcon className="mr-1 inline h-3.5 w-3.5 text-sky-700" />Trending
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Include in the numbered Most Read Today sidebar
+                        Listed in the Most Read sidebar
                       </span>
                     </span>
                   </label>
@@ -666,7 +668,7 @@ export function ArticleEditorForm({
               </div>
 
               {/* Cover Art & Caption */}
-              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
                   Cover Visual
                 </h2>
@@ -708,7 +710,7 @@ export function ArticleEditorForm({
                         setImageUrl(e.target.value);
                       }
                     }}
-                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   >
                     {PRESET_ILLUSTRATIONS.map((item) => (
                       <option key={item.url} value={item.url}>
@@ -732,7 +734,7 @@ export function ArticleEditorForm({
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="https://... or /images/articles/..."
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs font-mono text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs font-mono text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -748,13 +750,13 @@ export function ArticleEditorForm({
                     type="text"
                     value={imageCaption}
                     onChange={(e) => setImageCaption(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
               </div>
 
               {/* Author & Tags */}
-              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3.5">
+              <div className="rounded-lg border border-stone-200 bg-white p-5 space-y-3.5">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
                   Byline &amp; Topics
                 </h2>
@@ -771,7 +773,7 @@ export function ArticleEditorForm({
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -787,7 +789,7 @@ export function ArticleEditorForm({
                     type="text"
                     value={authorRole}
                     onChange={(e) => setAuthorRole(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -803,7 +805,7 @@ export function ArticleEditorForm({
                     rows={2}
                     value={authorBio}
                     onChange={(e) => setAuthorBio(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-700 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
 
@@ -820,7 +822,7 @@ export function ArticleEditorForm({
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
                     placeholder="Clean Energy, Geopolitics, Summit"
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
                 </div>
               </div>
@@ -829,20 +831,6 @@ export function ArticleEditorForm({
         </div>
       )}
     </div>
-  );
-}
-
-function StatusBadge({ status }: { status: "live" | "scheduled" | "draft" }) {
-  const styles = {
-    live: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    scheduled: "bg-sky-50 text-sky-800 border-sky-200",
-    draft: "bg-amber-50 text-amber-800 border-amber-200",
-  }[status];
-  const label = { live: "Published", scheduled: "Scheduled", draft: "Draft" }[status];
-  return (
-    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${styles}`}>
-      {label}
-    </span>
   );
 }
 

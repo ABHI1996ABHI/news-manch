@@ -84,7 +84,7 @@ function createArticlePayload(
       bio:
         input.authorBio?.trim() ||
         existing?.author.bio ||
-        `${input.authorName.trim() || "Editorial Desk"} reports for The Daily Chronicle.`,
+        `${input.authorName.trim() || "Editorial Desk"} reports for The Unfiltered Manch.`,
     },
     status: input.status,
     ...resolvePublishTime(input, existing),
@@ -96,7 +96,7 @@ function createArticlePayload(
     imageUrl: input.imageUrl.trim() || "/images/articles/energy-grid.svg",
     imageCaption:
       input.imageCaption.trim() ||
-      "Editorial illustration for The Daily Chronicle.",
+      "Editorial illustration for The Unfiltered Manch.",
     tags: input.tags,
     isFeaturedHero: input.isFeaturedHero,
     isSubHero: input.isSubHero,
@@ -380,4 +380,57 @@ export async function seedFirestoreWithSampleArticles(): Promise<number> {
   await batch.commit();
   await triggerPublicRevalidation();
   return ARTICLES.length;
+}
+
+/** Maps a stored article back to editor input (used by Duplicate). */
+export function articleToInput(article: Article): ArticleInput {
+  return {
+    slug: article.slug,
+    title: article.title,
+    subtitle: article.subtitle,
+    excerpt: article.excerpt,
+    contentHtml:
+      article.contentHtml ?? paragraphsToHtml(article.content, article.pullQuote),
+    pullQuote: article.pullQuote,
+    category: article.category,
+    authorName: article.author.name,
+    authorRole: article.author.role,
+    authorBio: article.author.bio,
+    status: article.status ?? "published",
+    seoTitle: article.seoTitle,
+    seoDescription: article.seoDescription,
+    readingTimeMinutes: article.readingTimeMinutes,
+    imageUrl: article.imageUrl,
+    imageCaption: article.imageCaption,
+    tags: article.tags,
+    isFeaturedHero: Boolean(article.isFeaturedHero),
+    isSubHero: Boolean(article.isSubHero),
+    isBreaking: Boolean(article.isBreaking),
+    isTrending: Boolean(article.isTrending),
+  };
+}
+
+/**
+ * Creates a draft copy ("Copy of …", unique slug, no front-page flags).
+ */
+export async function duplicateCmsArticle(
+  article: Article,
+  existingSlugs: Iterable<string>
+): Promise<Article> {
+  const taken = new Set(existingSlugs);
+  const base = `${article.slug}-copy`.slice(0, 190);
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+
+  return createCmsArticle({
+    ...articleToInput(article),
+    slug,
+    title: `Copy of ${article.title}`.slice(0, 300),
+    status: "draft",
+    publishAt: undefined,
+    isFeaturedHero: false,
+    isSubHero: false,
+    isBreaking: false,
+    isTrending: false,
+  });
 }
