@@ -4,6 +4,11 @@
  */
 
 import sanitizeHtml from "sanitize-html";
+import {
+  SOCIAL_IFRAME_HOSTS,
+  isAllowedIframeSrc,
+  parseSocialUrl,
+} from "@/lib/social-embed";
 
 export function escapeHtml(raw: string): string {
   return raw
@@ -38,12 +43,13 @@ export function paragraphsToHtml(
 const COLOR_VALUE = [/^#[0-9a-f]{3,8}$/i, /^rgba?\(\s*[\d.\s,%]+\)$/i];
 const SIZE_VALUE = [/^\d+(\.\d+)?(px|%|rem|em)$/];
 
-/** Only these hosts may be embedded (video players). */
+/** Only these hosts may be embedded (video players + social posts). */
 export const EMBED_IFRAME_HOSTS = [
   "www.youtube.com",
   "www.youtube-nocookie.com",
   "youtube.com",
   "player.vimeo.com",
+  ...SOCIAL_IFRAME_HOSTS,
 ];
 
 const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
@@ -72,8 +78,8 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     h4: ["style"],
     pre: ["class"],
     code: ["class"],
-    div: ["data-youtube-video", "class"],
-    iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", "frameborder"],
+    div: ["data-youtube-video", "data-social-embed", "data-url", "class"],
+    iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", "frameborder", "loading", "scrolling"],
   },
   allowedStyles: {
     "*": {
@@ -98,16 +104,31 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       return { tagName, attribs: attrs };
     },
     // Legacy contentEditable output used bare <div>s as paragraphs; only
-    // video wrappers stay <div>.
-    div: (tagName, attribs) =>
-      "data-youtube-video" in attribs
-        ? { tagName, attribs }
-        : { tagName: "p", attribs: {} },
+    // video and social-post wrappers stay <div>.
+    div: (tagName, attribs): sanitizeHtml.Tag => {
+      if ("data-youtube-video" in attribs) return { tagName, attribs: { "data-youtube-video": "" } };
+      const provider = attribs["data-social-embed"];
+      if (provider === "instagram" || provider === "twitter") {
+        const parsed = parseSocialUrl(attribs["data-url"] ?? "");
+        return {
+          tagName,
+          attribs: {
+            "data-social-embed": provider,
+            "data-url": parsed?.provider === provider ? parsed.url : "",
+            class: `social-embed social-embed--${provider}`,
+          },
+        };
+      }
+      return { tagName: "p", attribs: {} };
+    },
     img: (tagName, attribs) => ({
       tagName,
       attribs: { ...attribs, loading: "lazy" },
     }),
   },
+  // Host allowlisting isn't enough: only exact player/post embed URLs.
+  exclusiveFilter: (frame) =>
+    frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src),
 };
 
 /**

@@ -20,6 +20,7 @@ import { Youtube } from "@tiptap/extension-youtube";
 import { TableKit } from "@tiptap/extension-table";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { Figure } from "@/components/admin/editor/Figure";
+import { SocialEmbed } from "@/components/admin/editor/SocialEmbed";
 import {
   estimateReadingTimeMinutes,
   sanitizeArticleHtml,
@@ -31,7 +32,7 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
 }
 
-type Panel = "link" | "image" | "video" | "color" | "shortcuts" | null;
+type Panel = "link" | "image" | "video" | "social" | "color" | "shortcuts" | null;
 
 /** Firestore rules cap contentHtml at 200,000 characters. */
 const MAX_HTML_LENGTH = 200_000;
@@ -154,6 +155,7 @@ export function RichTextEditor({
         Youtube.configure({ nocookie: true, width: 640, height: 360 }),
         TableKit.configure({ table: { resizable: false } }),
         Figure,
+        SocialEmbed,
       ],
       content: initialHtml || "",
       editorProps: {
@@ -377,6 +379,9 @@ export function RichTextEditor({
         <ToolbarButton title="YouTube video" active={panel === "video"} disabled={sourceMode} onClick={() => setPanel(panel === "video" ? null : "video")}>
           Video
         </ToolbarButton>
+        <ToolbarButton title="Instagram or X (Twitter) post — or just paste the link" active={editor.isActive("socialEmbed") || panel === "social"} disabled={sourceMode} onClick={() => setPanel(panel === "social" ? null : "social")}>
+          Post
+        </ToolbarButton>
         <ToolbarButton
           title="Insert table"
           active={inTable}
@@ -429,6 +434,7 @@ export function RichTextEditor({
       {panel === "link" && <LinkPanel editor={editor} onClose={() => setPanel(null)} />}
       {panel === "image" && <ImagePanel editor={editor} onClose={() => setPanel(null)} />}
       {panel === "video" && <VideoPanel editor={editor} onClose={() => setPanel(null)} />}
+      {panel === "social" && <SocialPanel editor={editor} onClose={() => setPanel(null)} />}
       {panel === "color" && <ColorPanel editor={editor} onClose={() => setPanel(null)} />}
       {panel === "shortcuts" && (
         <div className="border-b border-stone-200 bg-stone-50 px-4 py-3 text-xs">
@@ -792,6 +798,51 @@ function VideoPanel({ editor, onClose }: { editor: Editor; onClose: () => void }
       <button type="button" onClick={onClose} className={panelSecondary}>
         Cancel
       </button>
+      {error && <span className="w-full text-red-700">{error}</span>}
+    </PanelShell>
+  );
+}
+
+function SocialPanel({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const apply = () => {
+    const ok = editor.chain().focus().setSocialEmbed(url.trim()).run();
+    if (!ok) {
+      setError(
+        "That isn't an Instagram post/reel or X (Twitter) post link. Paste e.g. instagram.com/reel/… or x.com/user/status/…"
+      );
+      return;
+    }
+    onClose();
+  };
+
+  return (
+    <PanelShell>
+      <span className="font-semibold text-stone-700">Instagram / X post:</span>
+      <input
+        autoFocus
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            apply();
+          }
+        }}
+        placeholder="https://www.instagram.com/reel/… or https://x.com/…/status/…"
+        className={panelInput}
+      />
+      <button type="button" onClick={apply} className={panelPrimary}>
+        Embed
+      </button>
+      <button type="button" onClick={onClose} className={panelSecondary}>
+        Cancel
+      </button>
+      <span className="w-full text-stone-500">
+        Tip: you can also paste the link on its own line in the story and it embeds automatically.
+      </span>
       {error && <span className="w-full text-red-700">{error}</span>}
     </PanelShell>
   );

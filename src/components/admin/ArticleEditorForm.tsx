@@ -15,6 +15,7 @@ import {
 import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
 import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+import { EmbedResizer } from "@/components/EmbedResizer";
 import { StatusBadge, btnPrimary, btnSecondary } from "@/components/admin/ui";
 import { BoltIcon, LayersIcon, StarIcon, TrendingIcon } from "@/components/admin/icons";
 import {
@@ -268,6 +269,7 @@ export function ArticleEditorForm({
 
   return (
     <div className="space-y-6">
+      <EmbedResizer />
       {/* Sticky Studio Action Bar */}
       <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3">

@@ -11,6 +11,7 @@ import {
 import { formatLongDateTime } from "@/lib/format";
 import { sanitizeArticleHtml } from "@/lib/sanitize-html";
 import { ShareButton } from "@/components/ShareButton";
+import { EmbedResizer } from "@/components/EmbedResizer";
 import { ArticleCard } from "@/components/ArticleCard";
 
 interface ArticlePageProps {
@@ -149,10 +150,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       {/* Story Body */}
       <div className="mx-auto max-w-2xl">
         {sanitizedHtml ? (
-          <div
-            className="editorial-prose"
-            dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
-          />
+          <>
+            <EmbedResizer />
+            <div
+              className="editorial-prose"
+              dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+            />
+          </>
         ) : (
           <div className="space-y-6 text-base sm:text-lg leading-relaxed text-stone-800">
             {article.content.map((paragraph, index) => (

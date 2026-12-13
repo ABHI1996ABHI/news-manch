@@ -16,7 +16,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com${isDev ? " http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*" : ""}`,
-  "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com",
+  "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://platform.twitter.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
