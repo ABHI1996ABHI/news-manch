@@ -69,6 +69,10 @@ export interface Article {
   /** Optional search/social overrides (fallback: title / excerpt). */
   seoTitle?: string;
   seoDescription?: string;
+  /** Search keywords (meta keywords + structured data). */
+  seoKeywords?: string[];
+  /** Social hashtags, stored without "#". */
+  hashtags?: string[];
   readingTimeMinutes: number;
   imageUrl: string;
   imageCaption: string;
@@ -98,6 +102,8 @@ export interface ArticleInput {
   publishAt?: string;
   seoTitle?: string;
   seoDescription?: string;
+  seoKeywords?: string[];
+  hashtags?: string[];
   readingTimeMinutes?: number;
   imageUrl: string;
   imageCaption: string;

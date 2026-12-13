@@ -29,6 +29,12 @@ import { EmbedResizer } from "@/components/EmbedResizer";
 import { StatusBadge, btnPrimary, btnSecondary } from "@/components/admin/ui";
 import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 import { canPublish } from "@/lib/team";
+import {
+  HASHTAG_LIMITS,
+  KEYWORD_LIMITS,
+  parseHashtags,
+  parseKeywords,
+} from "@/lib/seo-terms";
 import { BoltIcon, LayersIcon, StarIcon, TrendingIcon } from "@/components/admin/icons";
 import {
   displayStatus,
@@ -157,6 +163,14 @@ export function ArticleEditorForm({
   const [seoDescription, setSeoDescription] = useState(
     existingArticle?.seoDescription ?? ""
   );
+  const [keywordsInput, setKeywordsInput] = useState(
+    existingArticle?.seoKeywords?.join(", ") ?? ""
+  );
+  const [hashtagsInput, setHashtagsInput] = useState(
+    existingArticle?.hashtags?.map((t) => `#${t}`).join(" ") ?? ""
+  );
+  const parsedKeywords = parseKeywords(keywordsInput);
+  const parsedHashtags = parseHashtags(hashtagsInput);
 
   const publishAtMs = publishAtLocal ? Date.parse(publishAtLocal) : NaN;
   // eslint-disable-next-line react-hooks/purity -- render-time clock is fine for a hint
@@ -217,6 +231,8 @@ export function ArticleEditorForm({
         : new Date(publishAtMs).toISOString(),
       seoTitle: seoTitle.trim(),
       seoDescription: seoDescription.trim(),
+      seoKeywords: parsedKeywords,
+      hashtags: parsedHashtags,
       readingTimeMinutes: estimateReadingTimeMinutes(contentHtml),
       imageUrl: imageUrl.trim() || PRESET_ILLUSTRATIONS[0].url,
       imageCaption: imageCaption.trim(),
@@ -610,6 +626,83 @@ export function ArticleEditorForm({
                     placeholder={excerpt || subtitle || "Defaults to the card excerpt"}
                     className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   />
+                </div>
+                <div>
+                  <div className="flex items-baseline justify-between">
+                    <label
+                      htmlFor="seo-keywords"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      Keywords
+                    </label>
+                    <span className="text-[11px] tabular-nums text-stone-500">
+                      {parsedKeywords.length}/{KEYWORD_LIMITS.max}
+                    </span>
+                  </div>
+                  <input
+                    id="seo-keywords"
+                    type="text"
+                    value={keywordsInput}
+                    onChange={(e) => setKeywordsInput(e.target.value)}
+                    placeholder="e.g. Union Budget 2027, income tax, GST"
+                    aria-describedby="seo-keywords-help"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  />
+                  <p id="seo-keywords-help" className="mt-1 text-[11px] text-stone-500">
+                    Separate with commas. Phrases people search for; used in search data for this story.
+                  </p>
+                  {parsedKeywords.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {parsedKeywords.map((k) => (
+                        <span key={k} className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-700">
+                          {k}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {tagsInput.trim() && parsedKeywords.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setKeywordsInput(tagsInput)}
+                      className="mt-1 text-[11px] font-semibold text-brand-700 hover:underline cursor-pointer"
+                    >
+                      Use topic tags as keywords
+                    </button>
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-baseline justify-between">
+                    <label
+                      htmlFor="seo-hashtags"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      Hashtags
+                    </label>
+                    <span className="text-[11px] tabular-nums text-stone-500">
+                      {parsedHashtags.length}/{HASHTAG_LIMITS.max}
+                    </span>
+                  </div>
+                  <input
+                    id="seo-hashtags"
+                    type="text"
+                    value={hashtagsInput}
+                    onChange={(e) => setHashtagsInput(e.target.value)}
+                    placeholder="#Budget2027 #बजट #Economy"
+                    aria-describedby="seo-hashtags-help"
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  />
+                  <p id="seo-hashtags-help" className="mt-1 text-[11px] text-stone-500">
+                    Separate with spaces or commas; the # is optional. Shown on the story and added when readers share it on X.
+                  </p>
+                  {parsedHashtags.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {parsedHashtags.map((t) => (
+                        <span key={t} className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-800">
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="rounded-xs border border-stone-200 bg-stone-50 p-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">

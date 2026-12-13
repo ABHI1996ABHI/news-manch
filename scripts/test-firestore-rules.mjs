@@ -26,7 +26,18 @@ const mocks=(role)=>[
 const draft={status:"draft"};
 const live={status:"published",publishAtMs:Date.now()-3600e3};
 const article=(status)=>({id:"a1",slug:"a1",title:"Headline",subtitle:"Sub",excerpt:"",imageCaption:"",category:"business",status,publishedAt:"Dec 1 2026",publishAtMs:Date.now(),content:["x"],contentHtml:"<p>x</p>",author:{id:"author-x",name:"X",role:"",bio:"",avatarInitials:"X"},readingTimeMinutes:1,imageUrl:"https://x.test/a.webp",tags:[]});
+// Every optional field set: guards the 1000-expression budget per request.
+const heavy=(status)=>({...article(status),seoTitle:"t",seoDescription:"d",pullQuote:"q",updatedAt:"x",isFeaturedHero:true,isSubHero:false,isBreaking:true,isTrending:false,tags:["a","b"],content:["x","y"],seoKeywords:["a","b"],hashtags:["c","d"],author:{id:"author-x",name:"X",role:"r",bio:"b",avatarInitials:"X",photoUrl:"https://x.test/p.webp"}});
 const cases=[
+ ["heavy article: owner create","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:heavy("published")}}}],
+ ["heavy article: owner update live story","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:heavy("published")},request:{resource:{data:heavy("published")}}}],
+ ["heavy article: writer update draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:heavy("draft")},request:{resource:{data:heavy("draft")}}}],
+ ["heavy article: legacy 'admin' role update via passkey","ALLOW",{role:"admin",auth:tok(ADMIN,true,"passkey"),path:`${base}/articles/a1`,method:"update",resource:{data:heavy("published")},request:{resource:{data:heavy("draft")}}}],
+ ["article id can't change on update","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:{...article("draft"),id:"other"}}}}],
+ ["unknown field rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),evil:true}}}}],
+ ["bad category rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"spam"}}}}],
+ ["javascript image url rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),imageUrl:"javascript:alert(1)"}}}}],
+ ["publishAtMs must be a number","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),publishAtMs:"soon"}}}}],
  ["unverified admin-email cannot read draft","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["verified admin can read draft","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["public cannot read draft","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
@@ -58,6 +69,8 @@ const cases=[
  ["writer cannot edit a live story","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("published")},request:{resource:{data:article("published")}}}],
  ["editor can publish","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:article("published")}}}],
  ["writer cannot edit author profiles","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}}],
+ ["article with keywords + hashtags allowed","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),seoKeywords:["budget 2027","GST"],hashtags:["Budget2027","बजट"]}}}}],
+ ["hashtags must be a list","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),hashtags:"#a #b"}}}}],
  // authors
  ["public can read author profile","ALLOW",{path:`${base}/authors/jane-doe`,method:"get",resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}],
  ["admin can create valid author","ALLOW",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane Doe",role:"Reporter",bio:"Bio",photoUrl:"https://x.test/a.webp",social:{x:"https://x.com/jane",website:"https://jane.dev"}}}}}],

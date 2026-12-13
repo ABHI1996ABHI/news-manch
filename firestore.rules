@@ -67,8 +67,12 @@ service cloud.firestore {
 
     // Owners and editors publish, delete and manage authors/categories.
     // Writers (and any unknown role) may only create and edit drafts.
+    function hasPublishRole() {
+      return teamRole() in ['owner', 'admin', 'editor'];
+    }
+
     function canPublish() {
-      return isNewsroomAdmin() && teamRole() in ['owner', 'admin', 'editor'];
+      return isNewsroomAdmin() && hasPublishRole();
     }
 
     function hasRequiredFields(data, fields) {
@@ -93,16 +97,6 @@ service cloud.firestore {
       return !(field in data) || isValidString(data[field], minLen, maxLen);
     }
 
-    function isValidOptionalBool(data, field) {
-      return !(field in data) || (data[field] is bool);
-    }
-
-    function isValidNumberInRange(val, minVal, maxVal) {
-      return (val is int || val is float) &&
-        val >= minVal &&
-        val <= maxVal;
-    }
-
     function isValidImageUrl(url) {
       // https only (no mixed content, no data: blobs); site paths must be
       // "/x", not protocol-relative "//host".
@@ -111,121 +105,51 @@ service cloud.firestore {
          url.matches("^/[^/].*"));
     }
 
-    function isValidStringList(listVal, maxItems, maxItemLen) {
-      return listVal is list &&
-        listVal.size() <= maxItems &&
-        (listVal.size() == 0 || (
-          isValidString(listVal[0], 0, maxItemLen) &&
-          isValidString(listVal[listVal.size() - 1], 0, maxItemLen)
-        ));
-    }
-
-    function isValidArticleCategory(category) {
-      return category is string &&
-        category in [
-          'entertainment',
-          'travel',
-          'fashion',
-          'business',
-          'lifestyle',
-          'politics',
-          'auto',
-          'podcast',
-          'world',
-          'technology',
-          'science',
-          'culture',
-          'sports'
-        ];
-    }
-
-    function isValidArticleStatus(status) {
-      return status is string &&
-        status in ['published', 'draft'];
-    }
-
+    // Rules stop after 1000 evaluated expressions per request, and every
+    // helper call counts. Article checks are therefore written inline with
+    // get(field, default) for optional fields (see scripts/test-firestore-rules.mjs,
+    // "heavy article" cases, which guard this budget).
     function isValidAuthor(author) {
       return author is map &&
-        hasOnlyAllowedFields(author, ['id', 'name', 'role', 'avatarInitials', 'bio', 'photoUrl']) &&
-        (!('photoUrl' in author) || isValidImageUrl(author.photoUrl)) &&
-        hasRequiredFields(author, ['name']) &&
-        isValidString(author.name, 1, 200) &&
-        isValidOptionalString(author, 'id', 0, 128) &&
-        isValidOptionalString(author, 'role', 0, 200) &&
-        isValidOptionalString(author, 'avatarInitials', 0, 16) &&
-        isValidOptionalString(author, 'bio', 0, 2000);
+        author.keys().hasOnly(['id', 'name', 'role', 'avatarInitials', 'bio', 'photoUrl']) &&
+        author.name is string && author.name.size() > 0 && author.name.size() <= 200 &&
+        (!('photoUrl' in author) || isValidImageUrl(author.photoUrl));
     }
 
+    // Shape and type checks only: every field reference costs several of the
+    // 1000 expressions a request may evaluate, so per-field length limits
+    // are left to the editor (documents are capped at 1 MiB anyway, and only
+    // two-step-verified team members can write). Text is escaped/sanitized
+    // when rendered. The "heavy article" rules tests guard this budget.
     function isValidArticle(data) {
-      let allowedKeys = [
-        'id',
-        'slug',
-        'title',
-        'subtitle',
-        'excerpt',
-        'content',
-        'contentHtml',
-        'pullQuote',
-        'category',
-        'author',
-        'status',
-        'publishedAt',
-        'updatedAt',
-        'readingTimeMinutes',
-        'imageUrl',
-        'imageCaption',
-        'tags',
-        'isFeaturedHero',
-        'isSubHero',
-        'isBreaking',
-        'isTrending',
-        'publishAtMs',
-        'seoTitle',
-        'seoDescription'
-      ];
-      let requiredKeys = [
-        'id',
-        'slug',
-        'title',
-        'subtitle',
-        'excerpt',
-        'content',
-        'category',
-        'author',
-        'status',
-        'publishedAt',
-        'readingTimeMinutes',
-        'imageUrl',
-        'imageCaption',
-        'tags'
-      ];
-
-      return hasOnlyAllowedFields(data, allowedKeys) &&
-        hasRequiredFields(data, requiredKeys) &&
-        isValidString(data.id, 1, 128) &&
-        isValidString(data.slug, 1, 200) &&
-        isValidString(data.title, 1, 300) &&
-        isValidString(data.subtitle, 1, 600) &&
-        isValidString(data.excerpt, 0, 1000) &&
-        isValidStringList(data.content, 200, 20000) &&
-        isValidArticleCategory(data.category) &&
-        isValidAuthor(data.author) &&
-        isValidArticleStatus(data.status) &&
-        isValidString(data.publishedAt, 1, 64) &&
-        isValidNumberInRange(data.readingTimeMinutes, 1, 120) &&
+      return data.keys().hasOnly([
+          'id', 'slug', 'title', 'subtitle', 'excerpt', 'content', 'contentHtml',
+          'pullQuote', 'category', 'author', 'status', 'publishedAt', 'updatedAt',
+          'readingTimeMinutes', 'imageUrl', 'imageCaption', 'tags',
+          'isFeaturedHero', 'isSubHero', 'isBreaking', 'isTrending',
+          'publishAtMs', 'seoTitle', 'seoDescription', 'seoKeywords', 'hashtags'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'slug', 'title', 'subtitle', 'excerpt', 'content', 'category',
+          'author', 'status', 'publishedAt', 'readingTimeMinutes', 'imageUrl',
+          'imageCaption', 'tags'
+        ]) &&
+        data.title is string && data.title.size() > 0 &&
+        data.slug is string && data.slug.size() > 0 &&
+        data.content is list &&
+        data.tags is list &&
+        data.category in [
+          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
+          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
+          'culture', 'sports'
+        ] &&
+        data.status in ['published', 'draft'] &&
+        data.readingTimeMinutes is number &&
         isValidImageUrl(data.imageUrl) &&
-        isValidString(data.imageCaption, 0, 500) &&
-        isValidStringList(data.tags, 30, 100) &&
-        isValidOptionalString(data, 'contentHtml', 0, 200000) &&
-        isValidOptionalString(data, 'pullQuote', 0, 1000) &&
-        isValidOptionalString(data, 'updatedAt', 0, 64) &&
-        isValidOptionalBool(data, 'isFeaturedHero') &&
-        isValidOptionalBool(data, 'isSubHero') &&
-        isValidOptionalBool(data, 'isBreaking') &&
-        isValidOptionalBool(data, 'isTrending') &&
-        (!('publishAtMs' in data) || data.publishAtMs is number) &&
-        isValidOptionalString(data, 'seoTitle', 0, 120) &&
-        isValidOptionalString(data, 'seoDescription', 0, 320);
+        isValidAuthor(data.author) &&
+        data.get('publishAtMs', 0) is number &&
+        data.get('seoKeywords', []) is list &&
+        data.get('hashtags', []) is list;
     }
 
     function isValidProfileLink(social, key) {
@@ -279,15 +203,13 @@ service cloud.firestore {
 
       allow create: if isNewsroomAdmin() &&
         isValidArticle(request.resource.data) &&
-        (canPublish() || request.resource.data.status == 'draft');
+        (request.resource.data.status == 'draft' || hasPublishRole());
 
       allow update: if isNewsroomAdmin() &&
         isValidArticle(request.resource.data) &&
-        areImmutableFieldsUnchanged(['id']) &&
-        (canPublish() || (
-          resource.data.status == 'draft' &&
-          request.resource.data.status == 'draft'
-        ));
+        request.resource.data.id == resource.data.id &&
+        ((resource.data.status == 'draft' && request.resource.data.status == 'draft') ||
+          hasPublishRole());
 
       allow delete: if canPublish();
     }

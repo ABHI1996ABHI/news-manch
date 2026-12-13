@@ -15,6 +15,7 @@ import { EmbedResizer } from "@/components/EmbedResizer";
 import { ArticleCard } from "@/components/ArticleCard";
 import { authorPath } from "@/lib/authors";
 import { AuthorAvatar } from "@/components/AuthorAvatar";
+import { siteConfig } from "@/config/site";
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
@@ -42,9 +43,11 @@ export async function generateMetadata({
 
   const title = article.seoTitle || article.title;
   const description = article.seoDescription || article.excerpt;
+  const keywords = article.seoKeywords?.length ? article.seoKeywords : article.tags;
   return {
     title,
     description,
+    keywords: keywords.length ? keywords : undefined,
     alternates: { canonical: `/article/${article.slug}` },
     openGraph: {
       title,
@@ -83,8 +86,41 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     ? sanitizeArticleHtml(article.contentHtml)
     : null;
 
+  const storyUrl = `${siteConfig.url}/article/${article.slug}`;
+  const hashtags = article.hashtags ?? [];
+  const keywords = [...(article.seoKeywords ?? []), ...article.tags];
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: (article.seoTitle || article.title).slice(0, 110),
+    description: article.seoDescription || article.excerpt,
+    image: article.imageUrl ? [new URL(article.imageUrl, siteConfig.url).toString()] : undefined,
+    datePublished: article.publishedAt,
+    dateModified: article.updatedAt || article.publishedAt,
+    mainEntityOfPage: storyUrl,
+    articleSection: category?.name,
+    keywords: keywords.length ? [...new Set(keywords)].join(", ") : undefined,
+    author: [
+      {
+        "@type": "Person",
+        name: article.author.name,
+        url: `${siteConfig.url}${authorPath(article.author)}`,
+      },
+    ],
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      logo: { "@type": "ImageObject", url: `${siteConfig.url}/brand/the-unfiltered-manch-logo.webp` },
+    },
+  };
+
   return (
     <article className="mx-auto max-w-4xl">
+      <script
+        type="application/ld+json"
+        // JSON-LD; "<" escaped so story text can't close the script tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
         <Link href="/" className="hover:text-stone-900 hover:underline">
@@ -127,7 +163,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             </div>
           </div>
 
-          <ShareButton />
+          <ShareButton url={storyUrl} title={article.title} hashtags={hashtags} />
         </div>
       </header>
 
@@ -196,6 +232,23 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               >
                 {tag}
               </span>
+            ))}
+          </div>
+        )}
+
+        {/* Hashtags */}
+        {hashtags.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {hashtags.map((tag) => (
+              <a
+                key={tag}
+                href={`https://x.com/hashtag/${encodeURIComponent(tag)}`}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="text-sm font-semibold text-brand-700 hover:underline"
+              >
+                #{tag}
+              </a>
             ))}
           </div>
         )}

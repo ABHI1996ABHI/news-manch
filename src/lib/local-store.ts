@@ -11,6 +11,9 @@ import {
 import { authorInitials } from "@/lib/authors";
 import { resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput } from "@/types/news";
+import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
+
+const nonEmpty = (list: string[]) => (list.length ? list : undefined);
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_FILE = path.join(DATA_DIR, "local-preview-articles.json");
@@ -102,5 +105,7 @@ export function buildArticleRecord(
     isTrending: input.isTrending,
     seoTitle: input.seoTitle?.trim().slice(0, 120) || undefined,
     seoDescription: input.seoDescription?.trim().slice(0, 320) || undefined,
+    seoKeywords: nonEmpty(parseKeywords(input.seoKeywords)),
+    hashtags: nonEmpty(parseHashtags(input.hashtags)),
   };
 }

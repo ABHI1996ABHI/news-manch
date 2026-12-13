@@ -27,6 +27,7 @@ import {
 } from "@/lib/authors";
 import { publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput, AuthorProfile } from "@/types/news";
+import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
 const ARTICLES_COLLECTION = "articles";
 
@@ -119,6 +120,10 @@ function createArticlePayload(
   if (input.seoDescription?.trim()) {
     record.seoDescription = input.seoDescription.trim().slice(0, 320);
   }
+  const seoKeywords = parseKeywords(input.seoKeywords);
+  if (seoKeywords.length) record.seoKeywords = seoKeywords;
+  const hashtags = parseHashtags(input.hashtags);
+  if (hashtags.length) record.hashtags = hashtags;
 
   return record;
 }
@@ -407,6 +412,8 @@ export function articleToInput(article: Article): ArticleInput {
     status: article.status ?? "published",
     seoTitle: article.seoTitle,
     seoDescription: article.seoDescription,
+    seoKeywords: article.seoKeywords,
+    hashtags: article.hashtags,
     readingTimeMinutes: article.readingTimeMinutes,
     imageUrl: article.imageUrl,
     imageCaption: article.imageCaption,
