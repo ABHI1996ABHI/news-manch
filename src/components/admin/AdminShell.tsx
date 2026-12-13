@@ -13,15 +13,27 @@ import {
   LogOutIcon,
   MenuIcon,
   PenIcon,
+  ShieldIcon,
+  TeamIcon,
   UsersIcon,
 } from "@/components/admin/icons";
+import { roleLabel, type TeamRole } from "@/lib/team";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: {
+  href: string;
+  label: string;
+  Icon: typeof DashboardIcon;
+  roles?: TeamRole[];
+}[] = [
   { href: "/admin", label: "Dashboard", Icon: DashboardIcon },
   { href: "/admin/articles", label: "Articles", Icon: ArticlesIcon },
   { href: "/admin/articles/new", label: "Write a story", Icon: PenIcon },
   { href: "/admin/authors", label: "Authors", Icon: UsersIcon },
+  { href: "/admin/team", label: "Team", Icon: TeamIcon, roles: ["owner"] },
+  { href: "/admin/security", label: "Security", Icon: ShieldIcon },
 ];
+
+const SECURITY_PATH = "/admin/security";
 
 type Env = { label: string; className: string; hint: string };
 
@@ -53,6 +65,7 @@ function isActive(pathname: string, href: string): boolean {
     return pathname.startsWith("/admin/articles") && pathname !== "/admin/articles/new";
   }
   if (href === "/admin/authors") return pathname.startsWith("/admin/authors");
+  if (href === "/admin/team") return pathname.startsWith("/admin/team");
   return pathname === href;
 }
 
@@ -64,17 +77,29 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const isLoginRoute = pathname === "/admin/login";
 
+  // Until two-step sign-in is set up, the Security page is the only stop.
+  const needsSecuritySetup = Boolean(user && !user.strong);
+  const roleBlocked = Boolean(
+    user && pathname.startsWith("/admin/team") && user.role !== "owner"
+  );
+
   useEffect(() => {
-    if (!isLoginRoute && !loading && !user) {
-      router.replace("/admin/login");
-    }
-  }, [isLoginRoute, loading, user, router]);
+    if (isLoginRoute || loading) return;
+    if (!user) router.replace("/admin/login");
+    else if (needsSecuritySetup && pathname !== SECURITY_PATH) router.replace(SECURITY_PATH);
+    else if (roleBlocked) router.replace("/admin");
+  }, [isLoginRoute, loading, user, needsSecuritySetup, roleBlocked, pathname, router]);
 
   if (isLoginRoute) {
     return <>{children}</>;
   }
 
-  if (loading || !user) {
+  if (
+    loading ||
+    !user ||
+    (needsSecuritySetup && pathname !== SECURITY_PATH) ||
+    roleBlocked
+  ) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-stone-100 text-sm text-stone-600">
         <span className="inline-flex items-center gap-2">
@@ -94,7 +119,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-1 p-3">
-      {NAV_ITEMS.map(({ href, label, Icon }) => {
+      {NAV_ITEMS.filter(
+        ({ href, roles }) =>
+          (!roles || roles.includes(user.role)) &&
+          (!needsSecuritySetup || href === SECURITY_PATH)
+      ).map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link
@@ -157,8 +186,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <p className="mt-1.5 text-[11px] text-stone-400">{env.hint}</p>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-stone-400" title={user.email}>
-              {user.email}
+            <span className="min-w-0">
+              <span className="block truncate text-stone-300" title={user.email}>
+                {user.name || user.email}
+              </span>
+              <span className="block text-[11px] text-stone-500">{roleLabel(user.role)}</span>
             </span>
             <button
               type="button"

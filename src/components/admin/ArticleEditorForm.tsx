@@ -27,6 +27,8 @@ import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { EmbedResizer } from "@/components/EmbedResizer";
 import { StatusBadge, btnPrimary, btnSecondary } from "@/components/admin/ui";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
+import { canPublish } from "@/lib/team";
 import { BoltIcon, LayersIcon, StarIcon, TrendingIcon } from "@/components/admin/icons";
 import {
   displayStatus,
@@ -161,6 +163,11 @@ export function ArticleEditorForm({
   const isFutureSchedule = !Number.isNaN(publishAtMs) && publishAtMs > Date.now();
 
   const [savingStatus, setSavingStatus] = useState<ArticleStatus | null>(null);
+  const { user } = useAdminAuth();
+  // Writers save drafts only; an editor or owner publishes (rules enforce it).
+  const mayPublish = canPublish(user?.role);
+  const lockedForWriter =
+    !mayPublish && Boolean(existingArticle) && (existingArticle?.status ?? "published") !== "draft";
   const [error, setError] = useState<string | null>(null);
 
   const handleTitleChange = (nextTitle: string) => {
@@ -359,13 +366,14 @@ export function ArticleEditorForm({
 
           <button
             type="button"
-            disabled={savingStatus !== null}
+            disabled={savingStatus !== null || lockedForWriter}
             onClick={() => handleSave("draft")}
-            className={btnSecondary}
+            className={mayPublish ? btnSecondary : btnPrimary}
           >
             {savingStatus === "draft" ? "Saving..." : "Save Draft"}
           </button>
 
+          {mayPublish && (
           <button
             type="button"
             disabled={savingStatus !== null}
@@ -383,8 +391,17 @@ export function ArticleEditorForm({
               ? "Update Published"
               : "Publish Live"}
           </button>
+          )}
         </div>
       </div>
+
+      {!mayPublish && (
+        <div className="rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+          {lockedForWriter
+            ? "This story is live or scheduled. Only an editor or owner can change it. You can duplicate it as a draft from the Articles page."
+            : "As a writer you save drafts. An editor or owner reviews and publishes them."}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xs border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">

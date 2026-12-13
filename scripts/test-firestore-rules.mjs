@@ -13,22 +13,50 @@ const rulesFile=process.argv[2]||path.join(here,"..","firestore.rules");
 const P="theunfilttered-staging", DB="news";
 const base=`/databases/${DB}/documents`;
 const ADMIN="admin@example.test";
-const tok=(email,verified)=>({uid:"u1",token:{email,email_verified:verified}});
-const existsMock={function:"exists",args:[{exactValue:`${base}/admins/${ADMIN}`}],result:{value:true}};
-const existsOther={function:"exists",args:[{anyValue:{}}],result:{value:false}};
+// sign-in kinds: "totp" (Google + authenticator), "passkey" (our custom token),
+// "google" (first factor only), "forged" (passkey claim on a non-custom sign-in)
+const FB={totp:{sign_in_provider:"google.com",sign_in_second_factor:"totp"},passkey:{sign_in_provider:"custom"},google:{sign_in_provider:"google.com"},forged:{sign_in_provider:"google.com"}};
+const tok=(email,verified,kind="totp")=>({uid:"u1",token:{email,email_verified:verified,firebase:FB[kind],...(kind==="passkey"||kind==="forged"?{passkey:true}:{})}});
+const adminPath=`${base}/admins/${ADMIN}`;
+const mocks=(role)=>[
+ {function:"exists",args:[{exactValue:adminPath}],result:{value:true}},
+ {function:"exists",args:[{anyValue:{}}],result:{value:false}},
+ {function:"get",args:[{exactValue:adminPath}],result:{value:{data:role===undefined?{}:{role}}}},
+];
 const draft={status:"draft"};
+const live={status:"published",publishAtMs:Date.now()-3600e3};
+const article=(status)=>({id:"a1",slug:"a1",title:"Headline",subtitle:"Sub",excerpt:"",imageCaption:"",category:"business",status,publishedAt:"Dec 1 2026",publishAtMs:Date.now(),content:["x"],contentHtml:"<p>x</p>",author:{id:"author-x",name:"X",role:"",bio:"",avatarInitials:"X"},readingTimeMinutes:1,imageUrl:"https://x.test/a.webp",tags:[]});
 const cases=[
  ["unverified admin-email cannot read draft","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["verified admin can read draft","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["public cannot read draft","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
- ["public can read live article","ALLOW",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()-3600e3}}}],
+ ["public can read live article","ALLOW",{path:`${base}/articles/a1`,method:"get",resource:{data:live}}],
  ["public cannot read scheduled article","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()+86400e3}}}],
  ["public cannot read published article without publish time","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published"}}}],
  ["verified admin can read scheduled article","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()+86400e3}}}],
- ["unverified cannot read own admin doc","DENY",{auth:tok(ADMIN,false),path:`${base}/admins/${ADMIN}`,method:"get"}],
- ["verified can read own admin doc","ALLOW",{auth:tok(ADMIN,true),path:`${base}/admins/${ADMIN}`,method:"get"}],
+ ["unverified cannot read own admin doc","DENY",{auth:tok(ADMIN,false),path:adminPath,method:"get"}],
+ ["verified can read own admin doc","ALLOW",{auth:tok(ADMIN,true),path:adminPath,method:"get"}],
+ ["own admin doc readable before 2FA setup","ALLOW",{auth:tok(ADMIN,true,"google"),path:adminPath,method:"get"}],
  ["unverified admin-email cannot delete","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
  ["verified non-admin cannot delete","DENY",{auth:tok("x@example.test",true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ // two-step sign-in
+ ["google-only session cannot read drafts","DENY",{auth:tok(ADMIN,true,"google"),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
+ ["passkey session can read drafts","ALLOW",{auth:tok(ADMIN,true,"passkey"),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
+ ["passkey claim on google sign-in is not trusted","DENY",{auth:tok(ADMIN,true,"forged"),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
+ ["google-only session cannot delete","DENY",{auth:tok(ADMIN,true,"google"),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ // roles
+ ["legacy entry without role can delete (owner)","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["editor can delete","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["writer cannot delete","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["unknown role treated as writer","DENY",{role:"superuser",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["writer can create a draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:article("draft")}}}],
+ ["writer cannot publish a new story","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:article("published")}}}],
+ ["writer can edit a draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:article("draft")}}}],
+ ["writer cannot publish a draft","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:article("published")}}}],
+ ["writer cannot edit a live story","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("published")},request:{resource:{data:article("published")}}}],
+ ["editor can publish","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:article("published")}}}],
+ ["writer cannot edit author profiles","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}}],
+ // authors
  ["public can read author profile","ALLOW",{path:`${base}/authors/jane-doe`,method:"get",resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}],
  ["admin can create valid author","ALLOW",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane Doe",role:"Reporter",bio:"Bio",photoUrl:"https://x.test/a.webp",social:{x:"https://x.com/jane",website:"https://jane.dev"}}}}}],
  ["non-admin cannot create author","DENY",{auth:tok("x@example.test",true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}}],
@@ -36,14 +64,18 @@ const cases=[
  ["author javascript link rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:"",social:{website:"javascript:alert(1)"}}}}}],
  ["author unknown field rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:"",email:"j@x.test"}}}}],
  ["author bad slug rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/Jane_Doe`,method:"create",request:{resource:{data:{slug:"Jane_Doe",name:"Jane",role:"",bio:""}}}}],
- ["nobody can write admins","DENY",{auth:tok(ADMIN,true),path:`${base}/admins/x@example.test`,method:"create",request:{resource:{data:{role:"admin"}}}}],
+ // server-only data
+ ["nobody can write admins","DENY",{auth:tok(ADMIN,true),path:`${base}/admins/x@example.test`,method:"create",request:{resource:{data:{role:"owner"}}}}],
+ ["owner cannot promote self from client","DENY",{auth:tok(ADMIN,true),path:adminPath,method:"update",resource:{data:{role:"writer"}},request:{resource:{data:{role:"owner"}}}}],
+ ["team cannot read passkeys","DENY",{auth:tok(ADMIN,true),path:`${base}/passkeys/abc`,method:"get",resource:{data:{uid:"u1"}}}],
+ ["public cannot read challenges","DENY",{path:`${base}/webauthnChallenges/abc`,method:"get",resource:{data:{}}}],
 ];
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();
  const body={source:{files:[{name:"firestore.rules",content:fs.readFileSync(rulesFile,"utf8")}]},
-  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:[existsMock,existsOther]}))}};
+  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:mocks(c.role)}))}};
  const r=await fetch(`https://firebaserules.googleapis.com/v1/projects/${P}:test`,{method:"POST",headers:{Authorization:`Bearer ${t}`,"x-goog-user-project":P,"content-type":"application/json"},body:JSON.stringify(body)});
  const j=await r.json(); if(!r.ok){console.log("HTTP",r.status,JSON.stringify(j).slice(0,800));process.exit(1)}
- let fail=0; (j.testResults||[]).forEach((x,i)=>{const ok=x.state==="SUCCESS"; if(!ok)fail++; console.log(ok?"PASS":"FAIL",cases[i][0],ok?"":JSON.stringify(x.debugMessages||x.errorPosition||x).slice(0,300));});
+ let fail=0; (j.testResults||[]).forEach((x,i)=>{const ok=x.state==="SUCCESS"; if(!ok)fail++; console.log(ok?"PASS":"FAIL",cases[i][0],ok?"":JSON.stringify(x.debugMessages||x.errorPosition||x).slice(0,process.env.FULL?5000:300));});
  if(j.issues) console.log("ISSUES",JSON.stringify(j.issues).slice(0,500));
  console.log(fail?`${fail} FAILED`:"ALL PASS"); process.exit(fail?1:0);
 })().catch(e=>{console.error("ERR",e.message);process.exit(1)});

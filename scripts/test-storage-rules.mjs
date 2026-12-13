@@ -14,12 +14,19 @@ const apiv2 = loadCjs(FT + "/apiv2");
 const P = "theunfilttered-staging";
 const rules = fs.readFileSync(process.argv[2] || path.join(here, "..", "storage.rules"), "utf8");
 const obj = (p) => `/b/test-bucket/o/${p}`;
-const admin = { uid: "u1", token: { email: "a@example.test", email_verified: true, admin: true } };
-const unverifiedAdmin = { uid: "u1", token: { email: "a@example.test", email_verified: false, admin: true } };
-const user = { uid: "u1", token: { email: "a@example.test", email_verified: true } };
+const TOTP = { sign_in_provider: "google.com", sign_in_second_factor: "totp" };
+const admin = { uid: "u1", token: { email: "a@example.test", email_verified: true, admin: true, firebase: TOTP } };
+const passkeyAdmin = { uid: "u1", token: { email: "a@example.test", email_verified: true, admin: true, passkey: true, firebase: { sign_in_provider: "custom" } } };
+const googleOnlyAdmin = { uid: "u1", token: { email: "a@example.test", email_verified: true, admin: true, firebase: { sign_in_provider: "google.com" } } };
+const forgedPasskey = { uid: "u1", token: { email: "a@example.test", email_verified: true, admin: true, passkey: true, firebase: { sign_in_provider: "google.com" } } };
+const unverifiedAdmin = { uid: "u1", token: { email: "a@example.test", email_verified: false, admin: true, firebase: TOTP } };
+const user = { uid: "u1", token: { email: "a@example.test", email_verified: true, firebase: TOTP } };
 const img = (size, contentType = "image/webp") => ({ size, contentType, name: "x" });
 const cases = [
   ["admin can upload webp to own folder", "ALLOW", { auth: admin, path: obj("article-images/u1/a.webp"), method: "create", newRes: img(1000) }],
+  ["passkey session can upload", "ALLOW", { auth: passkeyAdmin, path: obj("article-images/u1/a.webp"), method: "create", newRes: img(1000) }],
+  ["google-only session cannot upload", "DENY", { auth: googleOnlyAdmin, path: obj("article-images/u1/a.webp"), method: "create", newRes: img(1000) }],
+  ["passkey claim on google sign-in cannot upload", "DENY", { auth: forgedPasskey, path: obj("article-images/u1/a.webp"), method: "create", newRes: img(1000) }],
   ["admin cannot upload to someone else's folder", "DENY", { auth: admin, path: obj("article-images/u2/a.webp"), method: "create", newRes: img(1000) }],
   ["admin cannot upload > 5 MB", "DENY", { auth: admin, path: obj("article-images/u1/a.webp"), method: "create", newRes: img(6 * 1024 * 1024) }],
   ["admin cannot upload SVG", "DENY", { auth: admin, path: obj("article-images/u1/a.svg"), method: "create", newRes: img(1000, "image/svg+xml") }],

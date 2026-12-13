@@ -1,5 +1,7 @@
-// Syncs the `admin` custom claim from Firestore admins/{email} (database "news").
-// Storage rules use this claim (they can't read a named Firestore database).
+// Syncs the {admin, role} custom claims from Firestore admins/{email}
+// (database "news"). Storage rules use them (they can't read a named
+// Firestore database). The site also syncs them automatically at every
+// sign-in (/api/admin/me); this script is the manual fallback.
 //
 //   npm run admins:sync -- staging       (or: production, or a project id)
 //
@@ -46,9 +48,15 @@ async function main() {
   const list = await call(
     `https://firestore.googleapis.com/v1/projects/${project}/databases/${database}/documents/admins?pageSize=300&mask.fieldPaths=role`
   );
-  const allow = new Set(
-    (list.documents ?? []).map((d) => decodeURIComponent(d.name.split("/").pop()).toLowerCase())
+  // Same rules as normalizeRole() in src/lib/team.ts.
+  const roleOf = (v) => (v === undefined ? "owner" : v === "owner" || v === "editor" ? v : "writer");
+  const roles = new Map(
+    (list.documents ?? []).map((d) => [
+      decodeURIComponent(d.name.split("/").pop()).toLowerCase(),
+      roleOf(d.fields?.role?.stringValue),
+    ])
   );
+  const allow = new Set(roles.keys());
   console.log(`[${project}] ${allow.size} admin(s) in allowlist`);
 
   // 2. All auth users (paged).
@@ -71,15 +79,14 @@ async function main() {
       console.log(`  skip ${mask(email)}: email not verified`);
       skipped++;
     }
-    if (shouldBeAdmin === (claims.admin === true)) continue;
+    const want = shouldBeAdmin ? { admin: true, role: roles.get(email) } : {};
+    if (JSON.stringify(claims) === JSON.stringify(want)) continue;
 
-    if (shouldBeAdmin) claims.admin = true;
-    else delete claims.admin;
     await call(`https://identitytoolkit.googleapis.com/v1/projects/${project}/accounts:update`, {
       method: "POST",
-      body: JSON.stringify({ localId: user.localId, customAttributes: JSON.stringify(claims) }),
+      body: JSON.stringify({ localId: user.localId, customAttributes: JSON.stringify(want) }),
     });
-    if (shouldBeAdmin) { granted++; console.log(`  + admin claim: ${mask(email)}`); }
+    if (shouldBeAdmin) { granted++; console.log(`  + ${want.role}: ${mask(email)}`); }
     else { revoked++; console.log(`  - admin claim removed: ${mask(email || user.localId)}`); }
   }
 

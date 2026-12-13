@@ -9,11 +9,22 @@ import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { user, loading, firebaseInfo, authError, signIn, signInWithGoogle } =
-    useAdminAuth();
+  const {
+    user,
+    loading,
+    firebaseInfo,
+    authError,
+    mfaPending,
+    signIn,
+    signInWithGoogle,
+    signInWithPasskey,
+    verifyMfaCode,
+    cancelMfa,
+  } = useAdminAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +40,7 @@ export default function AdminLoginPage() {
     setSubmitting(true);
     try {
       await signIn(email, password);
-      router.replace("/admin");
+      if (!firebaseInfo.isConfigured) router.replace("/admin");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in.");
     } finally {
@@ -37,17 +48,23 @@ export default function AdminLoginPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  // On success the auth listener signs the person in and the effect above
+  // redirects; a second-factor challenge switches to the code step instead.
+  const run = async (action: () => Promise<void>) => {
     setError(null);
     setSubmitting(true);
     try {
-      await signInWithGoogle();
-      router.replace("/admin");
+      await action();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in.");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCode = (event: FormEvent) => {
+    event.preventDefault();
+    void run(() => verifyMfaCode(code));
   };
 
   const shownError = error ?? authError;
@@ -104,11 +121,57 @@ export default function AdminLoginPage() {
             </div>
           )}
 
-          {firebaseInfo.isConfigured && (
-            <>
+          {firebaseInfo.isConfigured && mfaPending && (
+            <form onSubmit={handleCode} className="space-y-4">
+              <div>
+                <h2 className="text-base font-semibold text-white">Enter your 6-digit code</h2>
+                <p className="mt-1 text-xs leading-relaxed text-stone-400">
+                  Open your authenticator app (Google Authenticator, Microsoft
+                  Authenticator, 1Password…) and type the code for {"\u201c"}The Unfiltered Manch{"\u201d"}.
+                </p>
+              </div>
+              <label htmlFor="mfa-code" className="sr-only">
+                6-digit code
+              </label>
+              <input
+                id="mfa-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9 ]{6,7}"
+                maxLength={7}
+                required
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="123 456"
+                className="w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-3 text-center font-mono text-2xl tracking-[0.4em] text-white placeholder-stone-600 focus:border-brand-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full rounded-xs bg-brand-600 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-white hover:bg-brand-700 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {submitting ? "Checking…" : "Verify and sign in"}
+              </button>
               <button
                 type="button"
-                onClick={handleGoogleSignIn}
+                onClick={() => {
+                  cancelMfa();
+                  setCode("");
+                  setError(null);
+                }}
+                className="w-full text-center text-xs text-stone-400 hover:text-white cursor-pointer"
+              >
+                Cancel and use a different account
+              </button>
+            </form>
+          )}
+
+          {firebaseInfo.isConfigured && !mfaPending && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => run(signInWithGoogle)}
                 disabled={submitting}
                 className="flex w-full items-center justify-center gap-3 rounded-xs border border-stone-600 bg-white px-4 py-2.5 text-sm font-semibold text-stone-900 hover:bg-stone-200 disabled:opacity-50 transition-colors cursor-pointer"
               >
@@ -120,18 +183,30 @@ export default function AdminLoginPage() {
                 </svg>
                 Continue with Google
               </button>
-              <p className="mt-2 text-center text-[11px] text-stone-500">
-                Use your Google account&apos;s passkey, password or phone prompt.
+              <button
+                type="button"
+                onClick={() => run(signInWithPasskey)}
+                disabled={submitting}
+                className="flex w-full items-center justify-center gap-3 rounded-xs border border-stone-600 bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                  <circle cx="9" cy="8" r="4" />
+                  <path d="M2 21v-1a6 6 0 0 1 9.5-4.9" />
+                  <circle cx="18" cy="15" r="2.5" />
+                  <path d="M18 17.5V22m0-2h2" />
+                </svg>
+                Sign in with a passkey
+              </button>
+              <p className="pt-1 text-center text-[11px] leading-relaxed text-stone-500">
+                Google sign-in asks for your authenticator code next. A passkey
+                (Face ID, fingerprint or device PIN) signs you in on its own.
+                New team members: sign in with Google using the email you were
+                invited with.
               </p>
-
-              <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest text-stone-500">
-                <span className="h-px flex-1 bg-stone-800" />
-                or use email
-                <span className="h-px flex-1 bg-stone-800" />
-              </div>
-            </>
+            </div>
           )}
 
+          {!firebaseInfo.isConfigured && (
           <form onSubmit={handleSubmit} className="space-y-5">
 
             <div>
@@ -148,11 +223,7 @@ export default function AdminLoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={
-                  firebaseInfo.isConfigured
-                    ? "editor@yourdomain.com"
-                    : "admin@chronicle.local"
-                }
+                placeholder="admin@chronicle.local"
                 className="mt-1.5 w-full rounded-xs border border-stone-700 bg-stone-950 px-3.5 py-2.5 text-sm text-white placeholder-stone-500 focus:border-brand-500 focus:outline-none"
               />
             </div>
@@ -184,6 +255,7 @@ export default function AdminLoginPage() {
               {submitting ? "Signing In..." : "Sign In to Newsroom"}
             </button>
           </form>
+          )}
 
           {!firebaseInfo.isConfigured && (
             <div className="mt-5 border-t border-stone-800 pt-4">

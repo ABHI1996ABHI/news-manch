@@ -12,9 +12,11 @@ rules_version = '2';
 //     articles (published & draft) and create, update, or delete articles.
 //
 // Collection: admins/{lowercaseEmail}
-//   - Allowlist of admin accounts (any sign-in method: password or Google).
-//   - Created by hand in Firebase Console. A signed-in user may only read
-//     their own entry; nobody can write it from the client.
+//   - Newsroom team: { role: owner|editor|writer, name, addedBy, addedAt }.
+//   - Managed on the Team page through the server (Admin SDK). A signed-in
+//     user may only read their own entry; nobody can write it from a client.
+//   - Every team action also needs a two-step sign-in (authenticator code or
+//     passkey). Writers may only create and edit drafts.
 //
 // Collection: authors/{slug}
 //   - Public writer profiles (name, role, bio, photo, social links).
@@ -33,14 +35,39 @@ service cloud.firestore {
     }
 
     // Signing in is not enough: Google sign-in lets any Google account
-    // authenticate, so admins must also be listed in admins/{email}.
+    // authenticate, so team members must also be listed in admins/{email}.
     // email_verified is required: email/password sign-up lets anyone create
     // an UNVERIFIED account for any address, including an admin's.
-    function isNewsroomAdmin() {
+    function isTeamAccount() {
       return isAuthenticated() &&
         request.auth.token.email is string &&
         request.auth.token.email_verified == true &&
         exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
+    }
+
+    // Two-step sign-in: Google + authenticator-app code (Firebase TOTP MFA),
+    // or a passkey (custom token minted by our server with passkey: true).
+    // Keep in sync with isStrongToken() in src/lib/server/caller.ts.
+    function isStrongAuth() {
+      return request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp' ||
+        (request.auth.token.firebase.get('sign_in_provider', '') == 'custom' &&
+          request.auth.token.get('passkey', false) == true);
+    }
+
+    // Any team member (owner, editor or writer) in a two-step session.
+    function isNewsroomAdmin() {
+      return isTeamAccount() && isStrongAuth();
+    }
+
+    // Entries made before roles existed have no role and were full admins.
+    function teamRole() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('role', 'owner');
+    }
+
+    // Owners and editors publish, delete and manage authors/categories.
+    // Writers (and any unknown role) may only create and edit drafts.
+    function canPublish() {
+      return isNewsroomAdmin() && teamRole() in ['owner', 'editor'];
     }
 
     function hasRequiredFields(data, fields) {
@@ -250,38 +277,45 @@ service cloud.firestore {
       );
 
       allow create: if isNewsroomAdmin() &&
-        isValidArticle(request.resource.data);
+        isValidArticle(request.resource.data) &&
+        (canPublish() || request.resource.data.status == 'draft');
 
       allow update: if isNewsroomAdmin() &&
         isValidArticle(request.resource.data) &&
-        areImmutableFieldsUnchanged(['id']);
+        areImmutableFieldsUnchanged(['id']) &&
+        (canPublish() || (
+          resource.data.status == 'draft' &&
+          request.resource.data.status == 'draft'
+        ));
 
-      allow delete: if isNewsroomAdmin();
+      allow delete: if canPublish();
     }
 
     // Public writer profiles (no private data such as emails).
     match /authors/{authorId} {
       allow read: if true;
-      allow create, update: if isNewsroomAdmin() &&
+      allow create, update: if canPublish() &&
         isValidAuthorProfile(request.resource.data, authorId);
-      allow delete: if isNewsroomAdmin();
+      allow delete: if canPublish();
     }
 
     match /categories/{categorySlug} {
       allow read: if true;
 
-      allow create: if isNewsroomAdmin() &&
+      allow create: if canPublish() &&
         isValidCategory(request.resource.data);
 
-      allow update: if isNewsroomAdmin() &&
+      allow update: if canPublish() &&
         isValidCategory(request.resource.data) &&
         areImmutableFieldsUnchanged(['slug']);
 
-      allow delete: if isNewsroomAdmin();
+      allow delete: if canPublish();
     }
 
-    // Admin allowlist. Document ID = lowercase admin email.
-    // Managed by hand in Firebase Console; the app only checks its own entry.
+    // Team list. Document ID = lowercase email; { role, name, addedBy, ... }.
+    // Written only by the server (owner-only Team page, Admin SDK). A member
+    // may read their own entry even before two-step setup (needed to set it up).
+    // passkeys/ and webauthnChallenges/ are server-only (caught below).
     match /admins/{adminEmail} {
       allow get: if isAuthenticated() &&
         request.auth.token.email is string &&

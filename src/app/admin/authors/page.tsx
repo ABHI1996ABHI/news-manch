@@ -6,10 +6,15 @@ import { deleteCmsAuthor, fetchAllCmsArticles, fetchCmsAuthors } from "@/lib/fir
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { Article, AuthorProfile } from "@/types/news";
 import { AuthorAvatar } from "@/components/AuthorAvatar";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
+import { canPublish } from "@/lib/team";
 import { EyeIcon, PenIcon, PlusIcon, TrashIcon } from "@/components/admin/icons";
 import { Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, card } from "@/components/admin/ui";
 
 export default function AdminAuthorsPage() {
+  const { user } = useAdminAuth();
+  // Only editors and owners manage author profiles (rules enforce it).
+  const mayEdit = canPublish(user?.role);
   const [authors, setAuthors] = useState<AuthorProfile[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,7 +69,7 @@ export default function AdminAuthorsPage() {
         title="Authors"
         description="Writer profiles shown on author pages and article bylines."
         actions={
-          isFirebaseConfigured ? (
+          isFirebaseConfigured && mayEdit ? (
             <Link href="/admin/authors/new" className={btnPrimary}>
               <PlusIcon /> Add author
             </Link>
@@ -114,15 +119,15 @@ export default function AdminAuthorsPage() {
                   {counts.get(a.slug) ?? 0} {(counts.get(a.slug) ?? 0) === 1 ? "story" : "stories"}
                 </span>
                 <div className="flex gap-1">
-                  <Link href={`/admin/authors/${a.slug}/edit`} aria-label={`Edit ${a.name}`} title="Edit" className="rounded-md p-2 text-stone-600 hover:bg-stone-100">
+                  {mayEdit && <Link href={`/admin/authors/${a.slug}/edit`} aria-label={`Edit ${a.name}`} title="Edit" className="rounded-md p-2 text-stone-600 hover:bg-stone-100">
                     <PenIcon />
-                  </Link>
+                  </Link>}
                   <Link href={`/author/${a.slug}`} target="_blank" aria-label={`View ${a.name}'s page`} title="View page" className="rounded-md p-2 text-stone-600 hover:bg-stone-100">
                     <EyeIcon />
                   </Link>
-                  <button type="button" onClick={() => setConfirm(a.slug)} aria-label={`Delete ${a.name}`} title="Delete" className="rounded-md p-2 text-red-600 hover:bg-red-50 cursor-pointer">
+                  {mayEdit && <button type="button" onClick={() => setConfirm(a.slug)} aria-label={`Delete ${a.name}`} title="Delete" className="rounded-md p-2 text-red-600 hover:bg-red-50 cursor-pointer">
                     <TrashIcon />
-                  </button>
+                  </button>}
                 </div>
               </div>
             </li>
@@ -135,7 +140,7 @@ export default function AdminAuthorsPage() {
         </ul>
       )}
 
-      {!loading && unmanaged.length > 0 && isFirebaseConfigured && (
+      {!loading && unmanaged.length > 0 && isFirebaseConfigured && mayEdit && (
         <section className={`${card} p-5`}>
           <h2 className="text-base font-semibold text-ink-900">Bylines without a profile</h2>
           <p className="mt-1 text-sm text-stone-600">

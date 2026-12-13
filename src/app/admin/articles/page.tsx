@@ -12,6 +12,8 @@ import {
 } from "@/lib/firestore-cms";
 import { DisplayStatus, displayStatus, publishTimeMs } from "@/lib/article-schedule";
 import { Article } from "@/types/news";
+import { canPublish } from "@/lib/team";
+import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 import {
   BoltIcon,
   CopyIcon,
@@ -53,6 +55,10 @@ const PLACEMENTS = [
 ] as const;
 
 export default function AdminArticlesPage() {
+  const { user } = useAdminAuth();
+  // Writers only edit drafts; publishing, deleting and live placements are
+  // for editors and owners (the Firestore rules enforce the same).
+  const mayPublish = canPublish(user?.role);
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<Set<string>>(new Set());
@@ -305,6 +311,7 @@ export default function AdminArticlesPage() {
       {selected.size > 0 && (
         <div className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm text-white shadow-lg">
           <span className="font-semibold">{selected.size} selected</span>
+          {mayPublish && (<>
           <span className="mx-1 h-4 w-px bg-ink-600" />
           <button type="button" onClick={() => bulkPublish("published")} className="rounded-md px-2.5 py-1 font-medium hover:bg-ink-800 cursor-pointer">
             Publish
@@ -315,6 +322,7 @@ export default function AdminArticlesPage() {
           <button type="button" onClick={() => setConfirmDelete([...selected])} className="rounded-md px-2.5 py-1 font-medium text-red-300 hover:bg-ink-800 cursor-pointer">
             Delete
           </button>
+          </>)}
           <button type="button" onClick={() => setSelected(new Set())} className="ml-auto rounded-md px-2.5 py-1 text-stone-300 hover:bg-ink-800 cursor-pointer">
             Clear selection
           </button>
@@ -412,10 +420,10 @@ export default function AdminArticlesPage() {
                       <td className="px-3 py-3">
                         <button
                           type="button"
-                          disabled={isBusy}
+                          disabled={isBusy || !mayPublish}
                           onClick={() => togglePublish(a)}
-                          title={status === "draft" ? "Publish now" : "Move to drafts"}
-                          className="rounded-full transition-opacity hover:opacity-80 disabled:opacity-50 cursor-pointer"
+                          title={!mayPublish ? undefined : status === "draft" ? "Publish now" : "Move to drafts"}
+                          className="rounded-full transition-opacity enabled:hover:opacity-80 enabled:cursor-pointer disabled:cursor-default"
                         >
                           <StatusBadge status={status} />
                         </button>
@@ -428,7 +436,7 @@ export default function AdminArticlesPage() {
                               <button
                                 key={key}
                                 type="button"
-                                disabled={isBusy}
+                                disabled={isBusy || (!mayPublish && status !== "draft")}
                                 aria-pressed={active}
                                 aria-label={label}
                                 title={label}
@@ -465,9 +473,9 @@ export default function AdminArticlesPage() {
                           <button type="button" disabled={isBusy} onClick={() => duplicate(a)} title="Duplicate as draft" aria-label={`Duplicate ${a.title}`} className="rounded-md p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-50 cursor-pointer">
                             <CopyIcon />
                           </button>
-                          <button type="button" disabled={isBusy} onClick={() => setConfirmDelete([a.id])} title="Delete" aria-label={`Delete ${a.title}`} className="rounded-md p-2 text-red-600 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 cursor-pointer">
+                          {mayPublish && <button type="button" disabled={isBusy} onClick={() => setConfirmDelete([a.id])} title="Delete" aria-label={`Delete ${a.title}`} className="rounded-md p-2 text-red-600 hover:bg-red-50 hover:text-red-800 disabled:opacity-50 cursor-pointer">
                             <TrashIcon />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>

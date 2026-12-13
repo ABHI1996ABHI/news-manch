@@ -108,10 +108,54 @@ One-time setup per project (staging and production):
    **us-central1** → start in **production mode**. CI deploys `storage.rules`
    on every push (`firebase deploy --only firestore,auth,storage`), so the
    bucket must exist first or the deploy step fails.
-2. Grant upload rights: `npm run admins:sync -- staging` (and `-- production`).
-   This copies the Firestore `admins/{email}` allowlist into an `admin`
-   custom claim, because Storage rules cannot read the named `news` database.
-   Re-run it whenever you add or remove an admin; affected users sign out and
-   back in.
+2. Upload rights come from `{admin, role}` custom claims, because Storage
+   rules cannot read the named `news` database. The site syncs them from
+   `admins/{email}` at every sign-in; `npm run admins:sync -- staging` (or
+   `-- production`) is the manual fallback.
 
 Rules tests (no data touched): `npm run test:rules`, `npm run test:storage-rules`.
+
+## Newsroom team, two-step sign-in and passkeys
+
+Owners manage people on **Admin → Team**: add an email with a role, change
+roles, remove access, or reset someone's sign-in (lost phone). Roles:
+
+| Role | Can do |
+| --- | --- |
+| Owner | Everything, including the Team page |
+| Editor | Write, publish, schedule, delete; manage authors |
+| Writer | Create and edit drafts only |
+
+Every team action needs a **two-step session**: Google sign-in plus an
+authenticator-app code (Firebase TOTP MFA), or a passkey. New members sign in
+with Google and are sent to **Admin → Security** to set one up first. The
+Firestore and Storage rules enforce this (`isStrongAuth()`), not just the UI.
+
+How it fits together:
+
+- `admins/{email}` holds `{ role, name, addedBy, addedAt }`. Only the server
+  writes it (owner-only API routes using the Admin SDK); entries without a
+  role count as owner.
+- Passkeys: the server verifies the WebAuthn response
+  (`src/lib/server/passkeys.ts`) and mints a Firebase custom token with
+  `passkey: true`. Credentials live in `passkeys/{id}`, one-time challenges in
+  `webauthnChallenges/{id}` (Firestore TTL on `expiresAt`). Both are
+  server-only. Passkeys are bound to `NEXT_PUBLIC_SITE_URL`; when you add a
+  custom domain, update that value (existing passkeys must be re-added).
+- Removing someone deletes their entry, clears claims, revokes their sessions
+  and deletes their passkeys.
+
+One-time setup per project:
+
+1. Turn on TOTP MFA (Identity Platform):
+   `PATCH identitytoolkit.googleapis.com/admin/v2/projects/<id>/config?updateMask=mfa`
+   with `{"mfa":{"state":"ENABLED","providerConfigs":[{"state":"ENABLED","totpProviderConfig":{"adjacentIntervals":5}}]}}`.
+2. Let the App Hosting service account sign custom tokens: grant
+   `roles/iam.serviceAccountTokenCreator` on
+   `firebase-app-hosting-compute@<id>.iam.gserviceaccount.com` to itself.
+
+Locked out? Another owner can reset your sign-in from the Team page. If no
+owner can sign in, clear the factor from the Firebase Console
+(Authentication → user → Multi-factor) or with the Admin SDK.
+
+Tests: `npm run test:rules` (team roles and two-step cases included).

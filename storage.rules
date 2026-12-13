@@ -3,16 +3,25 @@ rules_version = '2';
 // Cloud Storage: article images only.
 // - Anyone may fetch a single image (they are public on articles); nobody
 //   may list the bucket.
-// - Only admins upload: verified email + custom claim `admin == true`
-//   (set by `npm run admins:sync` from the Firestore admins/{email} list;
-//   Storage rules cannot read the named "news" Firestore database).
+// - Only team members upload: verified email + custom claim `admin == true`
+//   (set by the server from Firestore admins/{email} at every sign-in;
+//   Storage rules cannot read the named "news" Firestore database), and only
+//   from a two-step session (authenticator code or passkey).
 // - Images only, < 5 MB, into the uploader's own folder. No overwrites.
 service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
       return request.auth != null &&
         request.auth.token.email_verified == true &&
-        request.auth.token.admin == true;
+        request.auth.token.admin == true &&
+        isStrongAuth();
+    }
+
+    // Keep in sync with isStrongAuth() in firestore.rules.
+    function isStrongAuth() {
+      return request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp' ||
+        (request.auth.token.firebase.get('sign_in_provider', '') == 'custom' &&
+          request.auth.token.get('passkey', false) == true);
     }
 
     match /article-images/{uid}/{fileName} {
