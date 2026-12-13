@@ -8,7 +8,11 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { ARTICLES } from "@/data/mock-news";
-import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import {
+  getFirebaseAuth,
+  getFirebaseDb,
+  isFirebaseConfigured,
+} from "@/lib/firebase";
 import {
   estimateReadingTimeMinutes,
   htmlToParagraphs,
@@ -27,7 +31,13 @@ function sortNewest(articles: Article[]): Article[] {
 
 async function triggerPublicRevalidation(): Promise<void> {
   try {
-    await fetch("/api/admin/revalidate", { method: "POST" });
+    // The route only accepts a verified admin's Firebase ID token (or the
+    // local preview cookie when Firebase isn't configured).
+    const idToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+    await fetch("/api/admin/revalidate", {
+      method: "POST",
+      headers: idToken ? { Authorization: `Bearer ${idToken}` } : undefined,
+    });
   } catch {
     // Non-fatal in client context
   }
