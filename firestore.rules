@@ -16,6 +16,10 @@ rules_version = '2';
 //   - Created by hand in Firebase Console. A signed-in user may only read
 //     their own entry; nobody can write it from the client.
 //
+// Collection: authors/{slug}
+//   - Public writer profiles (name, role, bio, photo, social links).
+//   - Readable by everyone; written only by Newsroom Admins, validated.
+//
 // Collection: categories/{categorySlug}
 //   - Public readers: read allowed for navigation and category landing pages.
 //   - Authenticated Newsroom Admins: create, update, delete with schema validation.
@@ -114,7 +118,8 @@ service cloud.firestore {
 
     function isValidAuthor(author) {
       return author is map &&
-        hasOnlyAllowedFields(author, ['id', 'name', 'role', 'avatarInitials', 'bio']) &&
+        hasOnlyAllowedFields(author, ['id', 'name', 'role', 'avatarInitials', 'bio', 'photoUrl']) &&
+        (!('photoUrl' in author) || isValidImageUrl(author.photoUrl)) &&
         hasRequiredFields(author, ['name']) &&
         isValidString(author.name, 1, 200) &&
         isValidOptionalString(author, 'id', 0, 128) &&
@@ -195,6 +200,38 @@ service cloud.firestore {
         isValidOptionalString(data, 'seoDescription', 0, 320);
     }
 
+    function isValidProfileLink(social, key) {
+      return !(key in social) || (
+        social[key] is string &&
+        social[key].size() <= 300 &&
+        social[key].matches('^https://[^/@\\s]+[.][^/@\\s]+(/.*)?$')
+      );
+    }
+
+    function isValidAuthorProfile(data, slug) {
+      return hasOnlyAllowedFields(data, ['slug', 'name', 'role', 'bio', 'photoUrl', 'social', 'createdAt', 'updatedAt']) &&
+        hasRequiredFields(data, ['slug', 'name', 'role', 'bio']) &&
+        data.slug == slug &&
+        slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$') &&
+        slug.size() <= 80 &&
+        isValidString(data.name, 1, 120) &&
+        isValidString(data.role, 0, 200) &&
+        isValidString(data.bio, 0, 3000) &&
+        (!('photoUrl' in data) || isValidImageUrl(data.photoUrl)) &&
+        isValidOptionalString(data, 'createdAt', 0, 64) &&
+        isValidOptionalString(data, 'updatedAt', 0, 64) &&
+        (!('social' in data) || (
+          data.social is map &&
+          hasOnlyAllowedFields(data.social, ['x', 'instagram', 'facebook', 'linkedin', 'youtube', 'website']) &&
+          isValidProfileLink(data.social, 'x') &&
+          isValidProfileLink(data.social, 'instagram') &&
+          isValidProfileLink(data.social, 'facebook') &&
+          isValidProfileLink(data.social, 'linkedin') &&
+          isValidProfileLink(data.social, 'youtube') &&
+          isValidProfileLink(data.social, 'website')
+        ));
+    }
+
     function isValidCategory(data) {
       return hasOnlyAllowedFields(data, ['slug', 'name', 'description', 'accentClass']) &&
         hasRequiredFields(data, ['slug', 'name']) &&
@@ -219,6 +256,14 @@ service cloud.firestore {
         isValidArticle(request.resource.data) &&
         areImmutableFieldsUnchanged(['id']);
 
+      allow delete: if isNewsroomAdmin();
+    }
+
+    // Public writer profiles (no private data such as emails).
+    match /authors/{authorId} {
+      allow read: if true;
+      allow create, update: if isNewsroomAdmin() &&
+        isValidAuthorProfile(request.resource.data, authorId);
       allow delete: if isNewsroomAdmin();
     }
 

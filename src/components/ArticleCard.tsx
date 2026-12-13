@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Article } from "@/types/news";
 import { formatShortDate } from "@/lib/format";
+import { authorPath } from "@/lib/authors";
 
 interface ArticleCardProps {
   article: Article;
@@ -54,9 +55,12 @@ export function ArticleCard({
         </p>
 
         <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-xs text-stone-500">
-          <span className="font-medium text-stone-700">
+          <Link
+            href={authorPath(article.author)}
+            className="font-medium text-stone-700 hover:text-brand-700 hover:underline"
+          >
             {article.author.name}
-          </span>
+          </Link>
           <div className="flex items-center gap-2">
             <time dateTime={article.publishedAt}>
               {formatShortDate(article.publishedAt)}

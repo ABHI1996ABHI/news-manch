@@ -25,11 +25,27 @@ export interface Category {
 }
 
 export interface Author {
+  /** Author profile slug (authors/{id}); used in /author/{id}. */
   id: string;
   name: string;
   role: string;
   avatarInitials: string;
   bio: string;
+  photoUrl?: string;
+}
+
+export type SocialNetwork = "x" | "instagram" | "facebook" | "linkedin" | "youtube" | "website";
+
+/** A writer managed in Admin › Authors (Firestore authors/{slug}). */
+export interface AuthorProfile {
+  slug: string;
+  name: string;
+  role: string;
+  bio: string;
+  photoUrl?: string;
+  social?: Partial<Record<SocialNetwork, string>>;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Article {
@@ -71,9 +87,12 @@ export interface ArticleInput {
   contentHtml: string;
   pullQuote?: string;
   category: CategorySlug;
+  /** Managed author slug; empty = custom one-off byline. */
+  authorId?: string;
   authorName: string;
   authorRole: string;
   authorBio?: string;
+  authorPhotoUrl?: string;
   status: ArticleStatus;
   /** ISO time to publish at; empty = now (or keep existing). */
   publishAt?: string;

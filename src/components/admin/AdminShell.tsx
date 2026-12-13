@@ -13,12 +13,14 @@ import {
   LogOutIcon,
   MenuIcon,
   PenIcon,
+  UsersIcon,
 } from "@/components/admin/icons";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", Icon: DashboardIcon },
   { href: "/admin/articles", label: "Articles", Icon: ArticlesIcon },
   { href: "/admin/articles/new", label: "Write a story", Icon: PenIcon },
+  { href: "/admin/authors", label: "Authors", Icon: UsersIcon },
 ];
 
 type Env = { label: string; className: string; hint: string };
@@ -50,6 +52,7 @@ function isActive(pathname: string, href: string): boolean {
   if (href === "/admin/articles") {
     return pathname.startsWith("/admin/articles") && pathname !== "/admin/articles/new";
   }
+  if (href === "/admin/authors") return pathname.startsWith("/admin/authors");
   return pathname === href;
 }
 

@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORIES } from "@/data/mock-news";
-import { createCmsArticle, updateCmsArticle } from "@/lib/firestore-cms";
+import {
+  createCmsArticle,
+  fetchCmsAuthors,
+  updateCmsArticle,
+} from "@/lib/firestore-cms";
 import {
   estimateReadingTimeMinutes,
   paragraphsToHtml,
   sanitizeArticleHtml,
   slugifyHeadline,
 } from "@/lib/sanitize-html";
-import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
+import {
+  Article,
+  ArticleInput,
+  ArticleStatus,
+  AuthorProfile,
+  CategorySlug,
+} from "@/types/news";
 import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { EmbedResizer } from "@/components/EmbedResizer";
@@ -76,15 +86,47 @@ export function ArticleEditorForm({
       "Editorial illustration for The Unfiltered Manch."
   );
   const [authorName, setAuthorName] = useState(
-    existingArticle?.author.name ?? "Elena Rostova"
+    existingArticle?.author.name ?? "Editorial Desk"
   );
   const [authorRole, setAuthorRole] = useState(
-    existingArticle?.author.role ?? "Senior Correspondent"
+    existingArticle?.author.role ?? "Staff"
   );
-  const [authorBio, setAuthorBio] = useState(
-    existingArticle?.author.bio ??
-      "Reports on international policy, technology, and global affairs for The Unfiltered Manch."
+  const [authorBio, setAuthorBio] = useState(existingArticle?.author.bio ?? "");
+  const [authorPhotoUrl, setAuthorPhotoUrl] = useState(
+    existingArticle?.author.photoUrl ?? ""
   );
+  // Managed author profiles (Admin › Authors). authorId = selected slug.
+  const [authors, setAuthors] = useState<AuthorProfile[]>([]);
+  const [authorId, setAuthorId] = useState(existingArticle?.author.id ?? "");
+  const isManagedAuthor = authors.some((a) => a.slug === authorId);
+
+  const applyAuthor = (profile: AuthorProfile) => {
+    setAuthorId(profile.slug);
+    setAuthorName(profile.name);
+    setAuthorRole(profile.role);
+    setAuthorBio(profile.bio);
+    setAuthorPhotoUrl(profile.photoUrl ?? "");
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCmsAuthors()
+      .then((list) => {
+        if (cancelled) return;
+        setAuthors(list);
+        const current = list.find((a) => a.slug === existingArticle?.author.id);
+        // New story: default to the first writer on the team.
+        if (current) applyAuthor(current);
+        else if (!existingArticle && list[0]) applyAuthor(list[0]);
+      })
+      .catch(() => {
+        // No profiles available (e.g. local preview): custom byline only.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
+  }, []);
   const [tagsInput, setTagsInput] = useState(
     existingArticle?.tags.join(", ") ?? "Breaking, Analysis"
   );
@@ -157,6 +199,8 @@ export function ArticleEditorForm({
       excerpt: excerpt.trim(),
       contentHtml,
       category,
+      authorId: isManagedAuthor ? authorId : undefined,
+      authorPhotoUrl: isManagedAuthor ? authorPhotoUrl : undefined,
       authorName,
       authorRole,
       authorBio,
@@ -764,52 +808,89 @@ export function ArticleEditorForm({
                 </h2>
 
                 <div>
-                  <label
-                    htmlFor="author-name"
-                    className="block text-xs font-semibold text-stone-700"
-                  >
-                    Correspondent Name
+                  <label htmlFor="author-select" className="block text-xs font-semibold text-stone-700">
+                    Author
                   </label>
-                  <input
-                    id="author-name"
-                    type="text"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
+                  <select
+                    id="author-select"
+                    value={isManagedAuthor ? authorId : "__custom__"}
+                    onChange={(e) => {
+                      const profile = authors.find((a) => a.slug === e.target.value);
+                      if (profile) applyAuthor(profile);
+                      else {
+                        setAuthorId("");
+                        setAuthorPhotoUrl("");
+                      }
+                    }}
+                    className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  >
+                    {authors.map((a) => (
+                      <option key={a.slug} value={a.slug}>
+                        {a.name}
+                        {a.role ? ` — ${a.role}` : ""}
+                      </option>
+                    ))}
+                    <option value="__custom__">Custom byline (guest / one-off)…</option>
+                  </select>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    {isManagedAuthor ? (
+                      <>
+                        Name, photo and bio come from the author profile.{" "}
+                        <Link href={`/admin/authors/${authorId}/edit`} target="_blank" className="font-semibold text-brand-700 hover:underline">
+                          Edit profile
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        Not linked to a profile.{" "}
+                        <Link href="/admin/authors/new" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                          Add an author
+                        </Link>
+                      </>
+                    )}
+                  </p>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="author-role"
-                    className="block text-xs font-semibold text-stone-700"
-                  >
-                    Role / Beat
-                  </label>
-                  <input
-                    id="author-role"
-                    type="text"
-                    value={authorRole}
-                    onChange={(e) => setAuthorRole(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="author-bio"
-                    className="block text-xs font-semibold text-stone-700"
-                  >
-                    Author Bio
-                  </label>
-                  <textarea
-                    id="author-bio"
-                    rows={2}
-                    value={authorBio}
-                    onChange={(e) => setAuthorBio(e.target.value)}
-                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
+                {!isManagedAuthor && (
+                  <>
+                    <div>
+                      <label htmlFor="author-name" className="block text-xs font-semibold text-stone-700">
+                        Byline name
+                      </label>
+                      <input
+                        id="author-name"
+                        type="text"
+                        value={authorName}
+                        onChange={(e) => setAuthorName(e.target.value)}
+                        className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="author-role" className="block text-xs font-semibold text-stone-700">
+                        Role / beat
+                      </label>
+                      <input
+                        id="author-role"
+                        type="text"
+                        value={authorRole}
+                        onChange={(e) => setAuthorRole(e.target.value)}
+                        className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="author-bio" className="block text-xs font-semibold text-stone-700">
+                        Short bio
+                      </label>
+                      <textarea
+                        id="author-bio"
+                        rows={2}
+                        value={authorBio}
+                        onChange={(e) => setAuthorBio(e.target.value)}
+                        className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div>
                   <label

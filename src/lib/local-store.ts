@@ -6,7 +6,9 @@ import {
   htmlToParagraphs,
   paragraphsToHtml,
   sanitizeArticleHtml,
+  slugifyHeadline,
 } from "@/lib/sanitize-html";
+import { authorInitials } from "@/lib/authors";
 import { resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput } from "@/types/news";
 
@@ -52,12 +54,7 @@ export function buildArticleRecord(
   const paragraphs = htmlToParagraphs(cleanHtml);
   const nowIso = new Date().toISOString();
 
-  const initials = input.authorName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "ED";
+  const initials = authorInitials(input.authorName);
 
   return {
     id: existing?.id ?? `art-${Date.now()}`,
@@ -73,7 +70,10 @@ export function buildArticleRecord(
     pullQuote: input.pullQuote?.trim() || undefined,
     category: input.category,
     author: {
-      id: existing?.author.id ?? `author-${initials.toLowerCase()}`,
+      // Managed author → its slug; custom byline → derived from the name.
+      id:
+        input.authorId?.trim() ||
+        `author-${slugifyHeadline(input.authorName) || initials.toLowerCase()}`,
       name: input.authorName.trim() || "Editorial Desk",
       role: input.authorRole.trim() || "Staff Correspondent",
       avatarInitials: initials,
@@ -81,6 +81,9 @@ export function buildArticleRecord(
         input.authorBio?.trim() ||
         existing?.author.bio ||
         `${input.authorName.trim() || "Editorial Desk"} reports for The Unfiltered Manch.`,
+      ...(input.authorPhotoUrl?.trim()
+        ? { photoUrl: input.authorPhotoUrl.trim() }
+        : {}),
     },
     status: input.status,
     ...resolvePublishTime(input, existing),

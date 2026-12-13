@@ -4,7 +4,14 @@ import { ARTICLES, CATEGORIES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import { isLive } from "@/lib/article-schedule";
 import { readLocalArticles } from "@/lib/local-store";
-import { Article, BreakingNewsItem, Category, CategorySlug } from "@/types/news";
+import { bylineToProfile } from "@/lib/authors";
+import {
+  Article,
+  AuthorProfile,
+  BreakingNewsItem,
+  Category,
+  CategorySlug,
+} from "@/types/news";
 
 /**
  * Public News Service Layer (Backed by Cloud Firestore)
@@ -172,4 +179,37 @@ export async function getRelatedArticles(
   );
 
   return [...sameCategory, ...fallback].slice(0, limit);
+}
+
+async function loadAuthorProfiles(): Promise<AuthorProfile[]> {
+  "use cache";
+  cacheTag("news");
+  if (!isFirebaseConfigured) return [];
+  try {
+    const db = getFirebaseDb();
+    if (!db) return [];
+    const snap = await getDocs(collection(db, "authors"));
+    return snap.docs.map((d) => ({ ...(d.data() as AuthorProfile), slug: d.id }));
+  } catch (error) {
+    console.error("[news-service] Loading authors failed:", error);
+    return [];
+  }
+}
+
+/**
+ * Author page data: the managed profile if one exists, otherwise built
+ * from their most recent live byline. Undefined if neither exists.
+ */
+export async function getAuthorPage(
+  slug: string
+): Promise<{ author: AuthorProfile; articles: Article[] } | undefined> {
+  const [profiles, articles] = await Promise.all([
+    loadAuthorProfiles(),
+    loadPublishedArticles(),
+  ]);
+  const byAuthor = articles.filter((article) => article.author.id === slug);
+  const profile = profiles.find((p) => p.slug === slug);
+  if (profile) return { author: profile, articles: byAuthor };
+  if (byAuthor.length > 0) return { author: bylineToProfile(byAuthor[0].author), articles: byAuthor };
+  return undefined;
 }

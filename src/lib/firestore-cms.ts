@@ -18,9 +18,15 @@ import {
   htmlToParagraphs,
   paragraphsToHtml,
   sanitizeArticleHtml,
+  slugifyHeadline,
 } from "@/lib/sanitize-html";
+import {
+  AUTHOR_SLUG_PATTERN,
+  authorInitials,
+  profileToByline,
+} from "@/lib/authors";
 import { publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
-import { Article, ArticleInput } from "@/types/news";
+import { Article, ArticleInput, AuthorProfile } from "@/types/news";
 
 const ARTICLES_COLLECTION = "articles";
 
@@ -56,13 +62,7 @@ function createArticlePayload(
     .map((p) => p.slice(0, 20000));
   const nowIso = new Date().toISOString();
 
-  const initials =
-    input.authorName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "ED";
+  const initials = authorInitials(input.authorName);
 
   const record: Article = {
     id: existing?.id ?? `art-${Date.now()}`,
@@ -77,7 +77,10 @@ function createArticlePayload(
     contentHtml: cleanHtml,
     category: input.category,
     author: {
-      id: existing?.author.id ?? `author-${initials.toLowerCase()}`,
+      // Managed author → its slug; custom byline → derived from the name.
+      id:
+        input.authorId?.trim() ||
+        `author-${slugifyHeadline(input.authorName) || initials.toLowerCase()}`,
       name: input.authorName.trim() || "Editorial Desk",
       role: input.authorRole.trim() || "Staff Correspondent",
       avatarInitials: initials,
@@ -85,6 +88,9 @@ function createArticlePayload(
         input.authorBio?.trim() ||
         existing?.author.bio ||
         `${input.authorName.trim() || "Editorial Desk"} reports for The Unfiltered Manch.`,
+      ...(input.authorPhotoUrl?.trim()
+        ? { photoUrl: input.authorPhotoUrl.trim() }
+        : {}),
     },
     status: input.status,
     ...resolvePublishTime(input, existing),
@@ -393,6 +399,8 @@ export function articleToInput(article: Article): ArticleInput {
       article.contentHtml ?? paragraphsToHtml(article.content, article.pullQuote),
     pullQuote: article.pullQuote,
     category: article.category,
+    authorId: article.author.id,
+    authorPhotoUrl: article.author.photoUrl,
     authorName: article.author.name,
     authorRole: article.author.role,
     authorBio: article.author.bio,
@@ -433,4 +441,108 @@ export async function duplicateCmsArticle(
     isBreaking: false,
     isTrending: false,
   });
+}
+
+// ---------------------------------------------------------------------------
+// Authors (Firestore authors/{slug}) — managed in Admin › Authors.
+// ---------------------------------------------------------------------------
+
+const AUTHORS_COLLECTION = "authors";
+
+function requireDb() {
+  if (!isFirebaseConfigured) {
+    throw new Error("Author profiles need Firebase (use the staging or live site).");
+  }
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firestore is not initialized");
+  return db;
+}
+
+export async function fetchCmsAuthors(): Promise<AuthorProfile[]> {
+  if (!isFirebaseConfigured) return [];
+  const db = requireDb();
+  const snap = await getDocs(collection(db, AUTHORS_COLLECTION));
+  return snap.docs
+    .map((d) => ({ ...(d.data() as AuthorProfile), slug: d.id }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function fetchCmsAuthor(slug: string): Promise<AuthorProfile | null> {
+  const db = requireDb();
+  const snap = await getDoc(doc(db, AUTHORS_COLLECTION, slug));
+  return snap.exists() ? { ...(snap.data() as AuthorProfile), slug: snap.id } : null;
+}
+
+/** Firestore rejects `undefined`; drop empty optional fields. */
+function cleanProfile(profile: AuthorProfile, nowIso: string, createdAt?: string): AuthorProfile {
+  const social = Object.fromEntries(
+    Object.entries(profile.social ?? {}).filter(([, v]) => typeof v === "string" && v)
+  );
+  const out: AuthorProfile = {
+    slug: profile.slug,
+    name: profile.name.trim(),
+    role: profile.role.trim(),
+    bio: profile.bio.trim(),
+    social,
+    createdAt: createdAt ?? nowIso,
+    updatedAt: nowIso,
+  };
+  if (profile.photoUrl?.trim()) out.photoUrl = profile.photoUrl.trim();
+  return out;
+}
+
+/**
+ * Creates or updates an author. On update, the byline copy stored inside
+ * each of their articles is refreshed too, so name/photo/bio changes show
+ * everywhere. Returns how many articles were updated.
+ */
+export async function saveCmsAuthor(
+  profile: AuthorProfile,
+  mode: "create" | "edit"
+): Promise<number> {
+  const db = requireDb();
+  if (!AUTHOR_SLUG_PATTERN.test(profile.slug)) {
+    throw new Error("The profile address may only use a-z, 0-9 and hyphens.");
+  }
+  const ref = doc(db, AUTHORS_COLLECTION, profile.slug);
+  const existing = await getDoc(ref);
+  if (mode === "create" && existing.exists()) {
+    throw new Error(`An author with the address "${profile.slug}" already exists.`);
+  }
+  const nowIso = new Date().toISOString();
+  const record = cleanProfile(
+    profile,
+    nowIso,
+    existing.exists() ? (existing.data() as AuthorProfile).createdAt : undefined
+  );
+
+  const articles =
+    mode === "edit"
+      ? (await fetchAllCmsArticles()).filter((a) => a.author.id === profile.slug)
+      : [];
+  const byline = profileToByline(record);
+
+  // Firestore batches hold 500 writes.
+  let batch = writeBatch(db);
+  let count = 0;
+  batch.set(ref, record);
+  count++;
+  for (const article of articles) {
+    batch.update(doc(db, ARTICLES_COLLECTION, article.id), { author: byline });
+    if (++count === 500) {
+      await batch.commit();
+      batch = writeBatch(db);
+      count = 0;
+    }
+  }
+  if (count > 0) await batch.commit();
+  if (articles.length > 0) await triggerPublicRevalidation();
+  return articles.length;
+}
+
+/** Deletes the profile. Articles keep their byline (without a profile page link). */
+export async function deleteCmsAuthor(slug: string): Promise<void> {
+  const db = requireDb();
+  await deleteDoc(doc(db, AUTHORS_COLLECTION, slug));
+  await triggerPublicRevalidation();
 }

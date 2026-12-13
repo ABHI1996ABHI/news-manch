@@ -29,6 +29,13 @@ const cases=[
  ["verified can read own admin doc","ALLOW",{auth:tok(ADMIN,true),path:`${base}/admins/${ADMIN}`,method:"get"}],
  ["unverified admin-email cannot delete","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
  ["verified non-admin cannot delete","DENY",{auth:tok("x@example.test",true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["public can read author profile","ALLOW",{path:`${base}/authors/jane-doe`,method:"get",resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}],
+ ["admin can create valid author","ALLOW",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane Doe",role:"Reporter",bio:"Bio",photoUrl:"https://x.test/a.webp",social:{x:"https://x.com/jane",website:"https://jane.dev"}}}}}],
+ ["non-admin cannot create author","DENY",{auth:tok("x@example.test",true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}}],
+ ["author slug must match doc id","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"other",name:"Jane",role:"",bio:""}}}}],
+ ["author javascript link rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:"",social:{website:"javascript:alert(1)"}}}}}],
+ ["author unknown field rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:"",email:"j@x.test"}}}}],
+ ["author bad slug rejected","DENY",{auth:tok(ADMIN,true),path:`${base}/authors/Jane_Doe`,method:"create",request:{resource:{data:{slug:"Jane_Doe",name:"Jane",role:"",bio:""}}}}],
  ["nobody can write admins","DENY",{auth:tok(ADMIN,true),path:`${base}/admins/x@example.test`,method:"create",request:{resource:{data:{role:"admin"}}}}],
 ];
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();

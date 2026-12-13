@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { authorPath } from "@/lib/authors";
 import { Article } from "@/types/news";
 import { formatShortDate } from "@/lib/format";
 
@@ -58,7 +59,10 @@ export function HeroSection({ leadStory, subHeroStories }: HeroSectionProps) {
 
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
               <span className="font-semibold text-stone-800">
-                By {leadStory.author.name}
+                By{" "}
+                <Link href={authorPath(leadStory.author)} className="hover:text-brand-700 hover:underline">
+                  {leadStory.author.name}
+                </Link>
               </span>
               <span>•</span>
               <time dateTime={leadStory.publishedAt}>
@@ -100,9 +104,9 @@ export function HeroSection({ leadStory, subHeroStories }: HeroSectionProps) {
                   </p>
 
                   <div className="mt-2.5 flex items-center gap-2 text-xs text-stone-500">
-                    <span className="font-medium text-stone-700">
+                    <Link href={authorPath(story.author)} className="font-medium text-stone-700 hover:text-brand-700 hover:underline">
                       {story.author.name}
-                    </span>
+                    </Link>
                     <span>•</span>
                     <span>{story.readingTimeMinutes} min read</span>
                   </div>

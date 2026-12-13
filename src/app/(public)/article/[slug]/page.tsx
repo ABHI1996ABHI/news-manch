@@ -13,6 +13,8 @@ import { sanitizeArticleHtml } from "@/lib/sanitize-html";
 import { ShareButton } from "@/components/ShareButton";
 import { EmbedResizer } from "@/components/EmbedResizer";
 import { ArticleCard } from "@/components/ArticleCard";
+import { authorPath } from "@/lib/authors";
+import { AuthorAvatar } from "@/components/AuthorAvatar";
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
@@ -109,12 +111,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 pt-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white">
-              {article.author.avatarInitials}
-            </div>
+            <AuthorAvatar name={article.author.name} photoUrl={article.author.photoUrl} />
             <div>
               <p className="text-sm font-bold text-stone-900">
-                {article.author.name}
+                <Link href={authorPath(article.author)} rel="author" className="hover:text-brand-700 hover:underline">
+                  {article.author.name}
+                </Link>
               </p>
               <p className="text-xs text-stone-500">
                 <time dateTime={article.publishedAt}>
@@ -199,19 +201,32 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         )}
 
         {/* Author Bio Box */}
-        <div className="mt-8 rounded-xs border border-stone-200 bg-white p-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
-            About the Correspondent
-          </p>
-          <p className="mt-1 text-base font-bold text-stone-900">
-            {article.author.name}{" "}
-            <span className="font-normal text-stone-500">
-              — {article.author.role}
-            </span>
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-stone-600">
-            {article.author.bio}
-          </p>
+        <div className="mt-8 flex gap-4 rounded-xs border border-stone-200 bg-white p-5">
+          <AuthorAvatar name={article.author.name} photoUrl={article.author.photoUrl} size="md" />
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+              About the Author
+            </p>
+            <p className="mt-1 text-base font-bold text-stone-900">
+              <Link href={authorPath(article.author)} rel="author" className="hover:text-brand-700 hover:underline">
+                {article.author.name}
+              </Link>
+              {article.author.role && (
+                <span className="font-normal text-stone-500"> — {article.author.role}</span>
+              )}
+            </p>
+            {article.author.bio && (
+              <p className="mt-2 line-clamp-4 text-sm leading-relaxed text-stone-600">
+                {article.author.bio}
+              </p>
+            )}
+            <Link
+              href={authorPath(article.author)}
+              className="mt-3 inline-block text-xs font-semibold uppercase tracking-wider text-brand-600 hover:underline"
+            >
+              More from {article.author.name} →
+            </Link>
+          </div>
         </div>
       </div>
 
