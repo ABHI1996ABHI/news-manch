@@ -29,9 +29,12 @@ service cloud.firestore {
 
     // Signing in is not enough: Google sign-in lets any Google account
     // authenticate, so admins must also be listed in admins/{email}.
+    // email_verified is required: email/password sign-up lets anyone create
+    // an UNVERIFIED account for any address, including an admin's.
     function isNewsroomAdmin() {
       return isAuthenticated() &&
         request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
         exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()));
     }
 
@@ -219,6 +222,7 @@ service cloud.firestore {
     match /admins/{adminEmail} {
       allow get: if isAuthenticated() &&
         request.auth.token.email is string &&
+        request.auth.token.email_verified == true &&
         request.auth.token.email.lower() == adminEmail;
       allow list, write: if false;
     }

@@ -35,7 +35,9 @@ const NOT_AUTHORIZED_MESSAGE =
  */
 async function isAllowlistedAdmin(user: User): Promise<boolean> {
   const db = getFirebaseDb();
-  if (!db || !user.email) return false;
+  // Unverified emails are never trusted: anyone can register an unverified
+  // email/password account for any address (rules enforce this too).
+  if (!db || !user.email || !user.emailVerified) return false;
   try {
     const snap = await getDoc(doc(db, "admins", user.email.toLowerCase()));
     return snap.exists();
