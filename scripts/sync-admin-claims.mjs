@@ -49,7 +49,7 @@ async function main() {
     `https://firestore.googleapis.com/v1/projects/${project}/databases/${database}/documents/admins?pageSize=300&mask.fieldPaths=role`
   );
   // Same rules as normalizeRole() in src/lib/team.ts.
-  const roleOf = (v) => (v === undefined ? "owner" : v === "owner" || v === "editor" ? v : "writer");
+  const roleOf = (v) => (v === undefined || v === "admin" ? "owner" : v === "owner" || v === "editor" ? v : "writer");
   const roles = new Map(
     (list.documents ?? []).map((d) => [
       decodeURIComponent(d.name.split("/").pop()).toLowerCase(),

@@ -25,12 +25,12 @@ export const TEAM_ROLES: { value: TeamRole; label: string; description: string }
 ];
 
 /**
- * Entries created before roles existed have no role and were full admins,
- * so a missing role means owner. Anything unrecognised gets the least
- * privilege (the Firestore rules treat it the same way).
+ * Entries created before roles existed were full admins: they have no role
+ * or role "admin", and both mean owner. Anything else unrecognised gets the
+ * least privilege. Keep in sync with teamRole() in firestore.rules.
  */
 export function normalizeRole(value: unknown): TeamRole {
-  if (value === undefined || value === null) return "owner";
+  if (value === undefined || value === null || value === "admin") return "owner";
   return value === "owner" || value === "editor" ? value : "writer";
 }
 

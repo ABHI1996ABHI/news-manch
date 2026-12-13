@@ -59,7 +59,8 @@ service cloud.firestore {
       return isTeamAccount() && isStrongAuth();
     }
 
-    // Entries made before roles existed have no role and were full admins.
+    // Entries made before roles existed were full admins: no role, or
+    // role 'admin'. Both count as owner (see normalizeRole in src/lib/team.ts).
     function teamRole() {
       return get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.get('role', 'owner');
     }
@@ -67,7 +68,7 @@ service cloud.firestore {
     // Owners and editors publish, delete and manage authors/categories.
     // Writers (and any unknown role) may only create and edit drafts.
     function canPublish() {
-      return isNewsroomAdmin() && teamRole() in ['owner', 'editor'];
+      return isNewsroomAdmin() && teamRole() in ['owner', 'admin', 'editor'];
     }
 
     function hasRequiredFields(data, fields) {

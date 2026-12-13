@@ -46,6 +46,8 @@ const cases=[
  ["google-only session cannot delete","DENY",{auth:tok(ADMIN,true,"google"),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
  // roles
  ["legacy entry without role can delete (owner)","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["legacy role 'admin' can delete (owner)","ALLOW",{role:"admin",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
+ ["legacy role 'admin' can update a live story","ALLOW",{role:"admin",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("published")},request:{resource:{data:article("draft")}}}],
  ["editor can delete","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
  ["writer cannot delete","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
  ["unknown role treated as writer","DENY",{role:"superuser",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
