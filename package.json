@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm run build",
-    "test:rules": "node scripts/test-firestore-rules.cjs"
+    "test:rules": "node scripts/test-firestore-rules.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
