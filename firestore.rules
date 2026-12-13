@@ -6,7 +6,8 @@ rules_version = '2';
 //
 // Collection: articles/{articleId}
 //   - Public readers (unauthenticated): may ONLY read documents where
-//     status == "published". Drafts are strictly inaccessible to the public.
+//     status == "published" AND publishAtMs <= now. Drafts and scheduled
+//     stories are strictly inaccessible to the public.
 //   - Newsroom Admins (signed in AND listed in admins/{email}): may read all
 //     articles (published & draft) and create, update, or delete articles.
 //
@@ -144,7 +145,10 @@ service cloud.firestore {
         'isFeaturedHero',
         'isSubHero',
         'isBreaking',
-        'isTrending'
+        'isTrending',
+        'publishAtMs',
+        'seoTitle',
+        'seoDescription'
       ];
       let requiredKeys = [
         'id',
@@ -185,7 +189,10 @@ service cloud.firestore {
         isValidOptionalBool(data, 'isFeaturedHero') &&
         isValidOptionalBool(data, 'isSubHero') &&
         isValidOptionalBool(data, 'isBreaking') &&
-        isValidOptionalBool(data, 'isTrending');
+        isValidOptionalBool(data, 'isTrending') &&
+        (!('publishAtMs' in data) || data.publishAtMs is number) &&
+        isValidOptionalString(data, 'seoTitle', 0, 120) &&
+        isValidOptionalString(data, 'seoDescription', 0, 320);
     }
 
     function isValidCategory(data) {
@@ -198,7 +205,12 @@ service cloud.firestore {
     }
 
     match /articles/{articleId} {
-      allow read: if isNewsroomAdmin() || resource.data.status == 'published';
+      // Public: only live articles. Scheduled ones (publishAtMs in the
+      // future) stay private until their time, even via the raw API.
+      allow read: if isNewsroomAdmin() || (
+        resource.data.status == 'published' &&
+        resource.data.publishAtMs <= request.time.toMillis()
+      );
 
       allow create: if isNewsroomAdmin() &&
         isValidArticle(request.resource.data);

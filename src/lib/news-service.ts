@@ -2,6 +2,7 @@ import { cacheTag } from "next/cache";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { ARTICLES, CATEGORIES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import { isLive } from "@/lib/article-schedule";
 import { readLocalArticles } from "@/lib/local-store";
 import { Article, BreakingNewsItem, Category, CategorySlug } from "@/types/news";
 
@@ -30,9 +31,14 @@ async function loadPublishedArticles(): Promise<Article[]> {
     try {
       const db = getFirebaseDb();
       if (db) {
+        // Rules only allow public reads of live articles, so the query must
+        // say the same thing. A 60 s margin absorbs server clock skew; the
+        // cache (15 min) bounds how late a scheduled story appears.
+        const liveCutoffMs = Date.now() - 60_000;
         const publishedQuery = query(
           collection(db, "articles"),
-          where("status", "==", "published")
+          where("status", "==", "published"),
+          where("publishAtMs", "<=", liveCutoffMs)
         );
         const snapshot = await getDocs(publishedQuery);
         if (!snapshot.empty) {
@@ -54,9 +60,8 @@ async function loadPublishedArticles(): Promise<Article[]> {
   }
 
   const localArticles = await readLocalArticles();
-  return sortByNewest(
-    localArticles.filter((article) => (article.status ?? "published") === "published")
-  );
+  const now = Date.now();
+  return sortByNewest(localArticles.filter((article) => isLive(article, now)));
 }
 
 export async function getCategories(): Promise<Category[]> {

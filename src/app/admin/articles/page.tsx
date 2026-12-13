@@ -92,11 +92,11 @@ export default function AdminArticlesPage() {
     setBusyId(article.id);
     setError(null);
     try {
-      await patchCmsArticleFlags(article.id, patch);
+      const applied = await patchCmsArticleFlags(article.id, patch, article);
       setArticles((prev) =>
         prev.map((item) => {
           if (item.id === article.id) {
-            return { ...item, ...patch };
+            return { ...item, ...applied };
           }
           if (patch.isFeaturedHero && item.isFeaturedHero) {
             return { ...item, isFeaturedHero: false };

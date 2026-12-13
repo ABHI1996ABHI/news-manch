@@ -37,15 +37,28 @@ export async function generateMetadata({
     return { title: "Article Not Found" };
   }
 
+  const title = article.seoTitle || article.title;
+  const description = article.seoDescription || article.excerpt;
   return {
-    title: article.title,
-    description: article.excerpt,
+    title,
+    description,
+    alternates: { canonical: `/article/${article.slug}` },
     openGraph: {
-      title: article.title,
-      description: article.subtitle,
+      title,
+      description,
       type: "article",
       publishedTime: article.publishedAt,
+      modifiedTime: article.updatedAt,
       authors: [article.author.name],
+      section: article.category,
+      tags: article.tags,
+      images: article.imageUrl ? [{ url: article.imageUrl, alt: article.imageCaption }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: article.imageUrl ? [article.imageUrl] : undefined,
     },
   };
 }

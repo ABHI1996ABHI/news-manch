@@ -7,6 +7,7 @@ import {
   paragraphsToHtml,
   sanitizeArticleHtml,
 } from "@/lib/sanitize-html";
+import { resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput } from "@/types/news";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -82,7 +83,7 @@ export function buildArticleRecord(
         `${input.authorName.trim() || "Editorial Desk"} reports for The Daily Chronicle.`,
     },
     status: input.status,
-    publishedAt: existing?.publishedAt ?? nowIso,
+    ...resolvePublishTime(input, existing),
     updatedAt: nowIso,
     readingTimeMinutes:
       input.readingTimeMinutes && input.readingTimeMinutes > 0
@@ -96,5 +97,7 @@ export function buildArticleRecord(
     isSubHero: input.isSubHero,
     isBreaking: input.isBreaking,
     isTrending: input.isTrending,
+    seoTitle: input.seoTitle?.trim().slice(0, 120) || undefined,
+    seoDescription: input.seoDescription?.trim().slice(0, 320) || undefined,
   };
 }

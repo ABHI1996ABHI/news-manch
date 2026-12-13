@@ -19,6 +19,7 @@ import {
   paragraphsToHtml,
   sanitizeArticleHtml,
 } from "@/lib/sanitize-html";
+import { publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput } from "@/types/news";
 
 const ARTICLES_COLLECTION = "articles";
@@ -86,7 +87,7 @@ function createArticlePayload(
         `${input.authorName.trim() || "Editorial Desk"} reports for The Daily Chronicle.`,
     },
     status: input.status,
-    publishedAt: existing?.publishedAt ?? nowIso,
+    ...resolvePublishTime(input, existing),
     updatedAt: nowIso,
     readingTimeMinutes:
       input.readingTimeMinutes && input.readingTimeMinutes > 0
@@ -106,8 +107,33 @@ function createArticlePayload(
   if (input.pullQuote?.trim()) {
     record.pullQuote = input.pullQuote.trim();
   }
+  if (input.seoTitle?.trim()) {
+    record.seoTitle = input.seoTitle.trim().slice(0, 120);
+  }
+  if (input.seoDescription?.trim()) {
+    record.seoDescription = input.seoDescription.trim().slice(0, 320);
+  }
 
   return record;
+}
+
+/**
+ * Articles saved before scheduling existed have no `publishAtMs`; the public
+ * rules require it, so add it once (from publishedAt). Best-effort.
+ */
+async function backfillPublishTimes(items: Article[]): Promise<void> {
+  const db = getFirebaseDb();
+  const missing = items.filter((item) => typeof item.publishAtMs !== "number");
+  if (!db || missing.length === 0) return;
+  for (const item of missing) {
+    const ms = publishTimeMs(item);
+    item.publishAtMs = ms;
+    try {
+      await updateDoc(doc(db, ARTICLES_COLLECTION, item.id), { publishAtMs: ms });
+    } catch {
+      // e.g. a legacy doc that no longer passes validation; leave it.
+    }
+  }
 }
 
 /**
@@ -123,6 +149,7 @@ export async function fetchAllCmsArticles(): Promise<Article[]> {
       ...(docSnap.data() as Article),
       id: docSnap.id,
     }));
+    await backfillPublishTimes(items);
     return sortNewest(items);
   }
 
@@ -234,18 +261,39 @@ export async function updateCmsArticle(
   return payload.article as Article;
 }
 
+export type ArticleFlagPatch = Partial<
+  Pick<
+    Article,
+    | "status"
+    | "isFeaturedHero"
+    | "isSubHero"
+    | "isBreaking"
+    | "isTrending"
+    | "publishAtMs"
+    | "publishedAt"
+  >
+>;
+
+/**
+ * Quick edits from the article list. Pass `current` so that publishing a
+ * draft sets its publish time to now (unless it is scheduled for later).
+ */
 export async function patchCmsArticleFlags(
   id: string,
-  patch: Partial<
-    Pick<
-      Article,
-      "status" | "isFeaturedHero" | "isSubHero" | "isBreaking" | "isTrending"
-    >
-  >
-): Promise<void> {
+  patch: ArticleFlagPatch,
+  current?: Article
+): Promise<ArticleFlagPatch> {
   if (isFirebaseConfigured) {
     const db = getFirebaseDb();
     if (!db) throw new Error("Firestore is not initialized");
+
+    if (patch.status === "published" && current) {
+      const scheduledAhead = publishTimeMs(current) > Date.now();
+      if (current.status === "draft" && !scheduledAhead) {
+        const now = Date.now();
+        patch = { ...patch, publishAtMs: now, publishedAt: new Date(now).toISOString() };
+      }
+    }
 
     if (patch.isFeaturedHero) {
       const allExisting = await fetchAllCmsArticles();
@@ -270,7 +318,7 @@ export async function patchCmsArticleFlags(
     }
 
     await triggerPublicRevalidation();
-    return;
+    return patch;
   }
 
   const res = await fetch(`/api/admin/local-articles/${encodeURIComponent(id)}`, {
@@ -282,6 +330,7 @@ export async function patchCmsArticleFlags(
     const payload = await res.json().catch(() => ({}));
     throw new Error(payload.error || "Failed to update article flags");
   }
+  return patch;
 }
 
 export async function deleteCmsArticle(id: string): Promise<void> {
@@ -317,6 +366,7 @@ export async function seedFirestoreWithSampleArticles(): Promise<number> {
     const record: Article = {
       ...seed,
       status: "published",
+      publishAtMs: publishTimeMs(seed),
       contentHtml:
         seed.contentHtml ?? paragraphsToHtml(seed.content, seed.pullQuote),
       updatedAt: new Date().toISOString(),

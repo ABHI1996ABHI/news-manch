@@ -21,7 +21,10 @@ const cases=[
  ["unverified admin-email cannot read draft","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["verified admin can read draft","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
  ["public cannot read draft","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:draft}}],
- ["public can read published","ALLOW",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published"}}}],
+ ["public can read live article","ALLOW",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()-3600e3}}}],
+ ["public cannot read scheduled article","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()+86400e3}}}],
+ ["public cannot read published article without publish time","DENY",{path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published"}}}],
+ ["verified admin can read scheduled article","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"get",resource:{data:{status:"published",publishAtMs:Date.now()+86400e3}}}],
  ["unverified cannot read own admin doc","DENY",{auth:tok(ADMIN,false),path:`${base}/admins/${ADMIN}`,method:"get"}],
  ["verified can read own admin doc","ALLOW",{auth:tok(ADMIN,true),path:`${base}/admins/${ADMIN}`,method:"get"}],
  ["unverified admin-email cannot delete","DENY",{auth:tok(ADMIN,false),path:`${base}/articles/a1`,method:"delete",resource:{data:draft}}],
@@ -30,7 +33,7 @@ const cases=[
 ];
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();
  const body={source:{files:[{name:"firestore.rules",content:fs.readFileSync(rulesFile,"utf8")}]},
-  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,...(c.request||{})},resource:c.resource,functionMocks:[existsMock,existsOther]}))}};
+  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:[existsMock,existsOther]}))}};
  const r=await fetch(`https://firebaserules.googleapis.com/v1/projects/${P}:test`,{method:"POST",headers:{Authorization:`Bearer ${t}`,"x-goog-user-project":P,"content-type":"application/json"},body:JSON.stringify(body)});
  const j=await r.json(); if(!r.ok){console.log("HTTP",r.status,JSON.stringify(j).slice(0,800));process.exit(1)}
  let fail=0; (j.testResults||[]).forEach((x,i)=>{const ok=x.state==="SUCCESS"; if(!ok)fail++; console.log(ok?"PASS":"FAIL",cases[i][0],ok?"":JSON.stringify(x.debugMessages||x.errorPosition||x).slice(0,300));});

@@ -14,6 +14,14 @@ import {
 } from "@/lib/sanitize-html";
 import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
 import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
+import {
+  displayStatus,
+  publishTimeMs,
+  toLocalInputValue,
+} from "@/lib/article-schedule";
+
+const SEO_TITLE_LIMIT = 60;
+const SEO_DESCRIPTION_LIMIT = 160;
 
 const PRESET_ILLUSTRATIONS = [
   { label: "Clean Energy Grid", url: "/images/articles/energy-grid.svg" },
@@ -90,6 +98,22 @@ export function ArticleEditorForm({
     Boolean(existingArticle?.isTrending)
   );
 
+  // Publish time: prefilled for already-published stories; empty means
+  // "publish now" when the story is published.
+  const [publishAtLocal, setPublishAtLocal] = useState(
+    existingArticle && (existingArticle.status ?? "published") === "published"
+      ? toLocalInputValue(publishTimeMs(existingArticle))
+      : ""
+  );
+  const [seoTitle, setSeoTitle] = useState(existingArticle?.seoTitle ?? "");
+  const [seoDescription, setSeoDescription] = useState(
+    existingArticle?.seoDescription ?? ""
+  );
+
+  const publishAtMs = publishAtLocal ? Date.parse(publishAtLocal) : NaN;
+  // eslint-disable-next-line react-hooks/purity -- render-time clock is fine for a hint
+  const isFutureSchedule = !Number.isNaN(publishAtMs) && publishAtMs > Date.now();
+
   const [savingStatus, setSavingStatus] = useState<ArticleStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -133,6 +157,11 @@ export function ArticleEditorForm({
       authorRole,
       authorBio,
       status: targetStatus,
+      publishAt: Number.isNaN(publishAtMs)
+        ? undefined
+        : new Date(publishAtMs).toISOString(),
+      seoTitle: seoTitle.trim(),
+      seoDescription: seoDescription.trim(),
       readingTimeMinutes: estimateReadingTimeMinutes(contentHtml),
       imageUrl: imageUrl.trim() || PRESET_ILLUSTRATIONS[0].url,
       imageCaption: imageCaption.trim(),
@@ -250,17 +279,7 @@ export function ArticleEditorForm({
             {mode === "create" ? "New Story" : "Edit Story"}
           </h1>
           {existingArticle && (
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                (existingArticle.status ?? "published") === "published"
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border border-amber-200"
-              }`}
-            >
-              {(existingArticle.status ?? "published") === "published"
-                ? "Published"
-                : "Draft"}
-            </span>
+            <StatusBadge status={displayStatus(existingArticle)} />
           )}
         </div>
 
@@ -305,7 +324,11 @@ export function ArticleEditorForm({
             className="rounded-xs bg-red-700 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer"
           >
             {savingStatus === "published"
-              ? "Publishing..."
+              ? isFutureSchedule
+                ? "Scheduling..."
+                : "Publishing..."
+              : isFutureSchedule
+              ? "Schedule"
               : mode === "edit" &&
                 (existingArticle?.status ?? "published") === "published"
               ? "Update Published"
@@ -430,6 +453,117 @@ export function ArticleEditorForm({
             <div className="lg:col-span-6 space-y-5">{renderLivePreview()}</div>
           ) : (
             <aside className="lg:col-span-4 space-y-5">
+              {/* Publishing schedule */}
+              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
+                  Publishing
+                </h2>
+                <div>
+                  <label
+                    htmlFor="publish-at"
+                    className="block text-xs font-semibold text-stone-700"
+                  >
+                    Publish date &amp; time{" "}
+                    <span className="font-normal text-stone-400">(your local time)</span>
+                  </label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      id="publish-at"
+                      type="datetime-local"
+                      value={publishAtLocal}
+                      onChange={(e) => setPublishAtLocal(e.target.value)}
+                      className="w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                    />
+                    {publishAtLocal && (
+                      <button
+                        type="button"
+                        onClick={() => setPublishAtLocal("")}
+                        className="shrink-0 rounded-xs border border-stone-300 px-2.5 text-xs font-semibold text-stone-600 hover:border-stone-900 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p
+                  className={`rounded-xs px-3 py-2 text-xs ${
+                    isFutureSchedule
+                      ? "border border-sky-200 bg-sky-50 text-sky-800"
+                      : "bg-stone-50 text-stone-600"
+                  }`}
+                >
+                  {isFutureSchedule
+                    ? `Scheduled: goes live ${new Date(publishAtMs).toLocaleString()} (appears on the site within ~15 minutes of that time). Readers can't see it before then.`
+                    : publishAtLocal
+                    ? "This date is in the past, so the story goes live immediately with this date."
+                    : "Leave empty to publish immediately. Pick a future time to schedule."}
+                </p>
+              </div>
+
+              {/* Search & social */}
+              <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
+                  Search &amp; Social (SEO)
+                </h2>
+                <div>
+                  <div className="flex items-baseline justify-between">
+                    <label
+                      htmlFor="seo-title"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      SEO title
+                    </label>
+                    <CharCount value={seoTitle} limit={SEO_TITLE_LIMIT} />
+                  </div>
+                  <input
+                    id="seo-title"
+                    type="text"
+                    maxLength={120}
+                    value={seoTitle}
+                    onChange={(e) => setSeoTitle(e.target.value)}
+                    placeholder={title || "Defaults to the headline"}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-baseline justify-between">
+                    <label
+                      htmlFor="seo-description"
+                      className="block text-xs font-semibold text-stone-700"
+                    >
+                      Meta description
+                    </label>
+                    <CharCount value={seoDescription} limit={SEO_DESCRIPTION_LIMIT} />
+                  </div>
+                  <textarea
+                    id="seo-description"
+                    rows={3}
+                    maxLength={320}
+                    value={seoDescription}
+                    onChange={(e) => setSeoDescription(e.target.value)}
+                    placeholder={excerpt || subtitle || "Defaults to the card excerpt"}
+                    className="mt-1 w-full rounded-xs border border-stone-300 px-3 py-1.5 text-xs text-stone-800 focus:border-stone-900 focus:outline-none"
+                  />
+                </div>
+                <div className="rounded-xs border border-stone-200 bg-stone-50 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                    Google preview
+                  </p>
+                  <p className="mt-1 truncate text-[11px] text-emerald-800">
+                    /article/{slug || "story-slug"}
+                  </p>
+                  <p className="truncate text-sm font-medium text-blue-800">
+                    {seoTitle.trim() || title.trim() || "Your headline"}
+                  </p>
+                  <p className="line-clamp-2 text-xs text-stone-600">
+                    {seoDescription.trim() ||
+                      excerpt.trim() ||
+                      subtitle.trim() ||
+                      "Your meta description appears here."}
+                  </p>
+                </div>
+              </div>
+
               {/* Desk & Placements */}
               <div className="rounded-xs border border-stone-200 bg-white p-5 space-y-4">
                 <h2 className="text-xs font-bold uppercase tracking-widest text-stone-900 border-b border-stone-200 pb-2">
@@ -689,5 +823,32 @@ export function ArticleEditorForm({
         </div>
       )}
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: "live" | "scheduled" | "draft" }) {
+  const styles = {
+    live: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    scheduled: "bg-sky-50 text-sky-800 border-sky-200",
+    draft: "bg-amber-50 text-amber-800 border-amber-200",
+  }[status];
+  const label = { live: "Published", scheduled: "Scheduled", draft: "Draft" }[status];
+  return (
+    <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${styles}`}>
+      {label}
+    </span>
+  );
+}
+
+function CharCount({ value, limit }: { value: string; limit: number }) {
+  const n = value.trim().length;
+  return (
+    <span
+      className={`font-mono text-[10px] ${
+        n > limit ? "text-red-600" : n > limit * 0.85 ? "text-amber-600" : "text-stone-400"
+      }`}
+    >
+      {n}/{limit}
+    </span>
   );
 }

@@ -47,7 +47,12 @@ export interface Article {
   author: Author;
   status?: ArticleStatus;
   publishedAt: string;
+  /** Epoch ms when the story goes public (future = scheduled). */
+  publishAtMs?: number;
   updatedAt?: string;
+  /** Optional search/social overrides (fallback: title / excerpt). */
+  seoTitle?: string;
+  seoDescription?: string;
   readingTimeMinutes: number;
   imageUrl: string;
   imageCaption: string;
@@ -70,6 +75,10 @@ export interface ArticleInput {
   authorRole: string;
   authorBio?: string;
   status: ArticleStatus;
+  /** ISO time to publish at; empty = now (or keep existing). */
+  publishAt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
   readingTimeMinutes?: number;
   imageUrl: string;
   imageCaption: string;
