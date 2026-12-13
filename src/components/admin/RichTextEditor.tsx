@@ -18,6 +18,7 @@ import { Superscript } from "@tiptap/extension-superscript";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Youtube } from "@tiptap/extension-youtube";
 import { TableKit } from "@tiptap/extension-table";
+import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { Figure } from "@/components/admin/editor/Figure";
 import {
   estimateReadingTimeMinutes,
@@ -741,6 +742,7 @@ function ImagePanel({ editor, onClose }: { editor: Editor; onClose: () => void }
     <PanelShell>
       <span className="font-semibold text-stone-700">{editing ? "Edit image:" : "Image:"}</span>
       <input autoFocus value={src} onChange={(e) => setSrc(e.target.value)} placeholder="Image URL (https://… or /images/…)" className={panelInput} />
+      <ImageUploadButton variant="button" label="Upload…" onUploaded={(url) => setSrc(url)} />
       <input value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Alt text (describe the image for screen readers)" className={panelInput} />
       <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Caption & credit (optional)" className={panelInput} />
       <button type="button" onClick={apply} className={panelPrimary}>

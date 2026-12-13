@@ -14,6 +14,7 @@ import {
 } from "@/lib/sanitize-html";
 import { Article, ArticleInput, ArticleStatus, CategorySlug } from "@/types/news";
 import { RichTextEditor } from "@/components/admin/RichTextEditorLazy";
+import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import {
   displayStatus,
   publishTimeMs,
@@ -682,6 +683,11 @@ export function ArticleEditorForm({
                     />
                   </div>
                 )}
+
+                <ImageUploadButton
+                  label="Upload cover image"
+                  onUploaded={(url) => setImageUrl(url)}
+                />
 
                 <div>
                   <label

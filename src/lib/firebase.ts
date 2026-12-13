@@ -9,6 +9,7 @@ import {
   connectFirestoreEmulator,
   getFirestore,
 } from "firebase/firestore";
+import { FirebaseStorage, getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
@@ -76,6 +77,17 @@ export function getFirebaseAuth(): Auth | null {
 
   return auth;
 }
+
+export function getFirebaseStorage(): FirebaseStorage | null {
+  const app = getFirebaseApp();
+  if (!app || !firebaseConfig.storageBucket) return null;
+  return getStorage(app);
+}
+
+/** Image upload needs Firebase Auth + a Storage bucket. */
+export const isImageUploadAvailable = Boolean(
+  isFirebaseConfigured && firebaseConfig.storageBucket
+);
 
 export function getFirebaseProjectInfo() {
   return {

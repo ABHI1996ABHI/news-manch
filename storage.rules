@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Cloud Storage: article images only.
+// - Anyone may fetch a single image (they are public on articles); nobody
+//   may list the bucket.
+// - Only admins upload: verified email + custom claim `admin == true`
+//   (set by `npm run admins:sync` from the Firestore admins/{email} list;
+//   Storage rules cannot read the named "news" Firestore database).
+// - Images only, < 5 MB, into the uploader's own folder. No overwrites.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.admin == true;
+    }
+
+    match /article-images/{uid}/{fileName} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() &&
+        request.auth.uid == uid &&
+        request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif)');
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

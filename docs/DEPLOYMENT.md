@@ -94,3 +94,24 @@ Save a deployer service-account JSON key as an Environment Secret named **`GCP_S
 
 - **`staging`**: Require status check **Lint, type-check, build** before merging.
 - **`main`**: Require Pull Request (from `staging`), require status check **Lint, type-check, build**, and optionally add required reviewers on the **`production`** GitHub Environment.
+
+## Image uploads (Cloud Storage)
+
+Admins upload cover and in-article images from the editor. Files go to
+`article-images/{uid}/…` in the project's default bucket
+(`<project>.firebasestorage.app`), are resized to WebP in the browser, and are
+publicly viewable (not listable).
+
+One-time setup per project (staging and production):
+
+1. Firebase Console → **Storage** → **Get started** → location
+   **us-central1** → start in **production mode**. CI deploys `storage.rules`
+   on every push (`firebase deploy --only firestore,auth,storage`), so the
+   bucket must exist first or the deploy step fails.
+2. Grant upload rights: `npm run admins:sync -- staging` (and `-- production`).
+   This copies the Firestore `admins/{email}` allowlist into an `admin`
+   custom claim, because Storage rules cannot read the named `news` database.
+   Re-run it whenever you add or remove an admin; affected users sign out and
+   back in.
+
+Rules tests (no data touched): `npm run test:rules`, `npm run test:storage-rules`.

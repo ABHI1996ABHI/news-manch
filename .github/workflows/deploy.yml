@@ -108,14 +108,14 @@ jobs:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
           create_credentials_file: true
 
-      - name: Deploy Firestore rules, indexes, and Auth configuration
+      - name: Deploy Firestore rules, indexes, Storage rules, and Auth configuration
         if: steps.check.outputs.ready == 'true'
         env:
           TARGET: ${{ inputs.environment }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy \
-            --only firestore,auth \
+            --only firestore,auth,storage \
             --project "$TARGET" \
             --non-interactive \
             --message "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA::7} (${TARGET}) run ${GITHUB_RUN_ID}"
