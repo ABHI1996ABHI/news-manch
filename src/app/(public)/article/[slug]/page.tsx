@@ -72,7 +72,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
         <Link href="/" className="hover:text-stone-900 hover:underline">
-          Front Page
+          Home
         </Link>
         <span className="mx-2">/</span>
         <Link

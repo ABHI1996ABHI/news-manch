@@ -21,9 +21,9 @@ function NavBarFallback({ categories }: { categories: Category[] }) {
             href="/"
             className="shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold tracking-wide uppercase text-stone-700 rounded-xs"
           >
-            Front Page
+            Home
           </Link>
-          {categories.map((category) => (
+          {categories.filter((c) => !c.inMoreMenu).map((category) => (
             <Link
               key={category.slug}
               href={`/category/${category.slug}`}

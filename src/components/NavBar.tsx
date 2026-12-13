@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Category } from "@/types/news";
@@ -9,11 +9,40 @@ interface NavBarProps {
   categories: Category[];
 }
 
+const linkBase =
+  "shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold tracking-wide uppercase transition-colors rounded-xs";
+const linkIdle = "text-stone-700 hover:bg-stone-200/70 hover:text-stone-950";
+const linkActive = "bg-stone-900 text-white";
+
 export function NavBar({ categories }: NavBarProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   const isHome = pathname === "/";
+  const mainCategories = categories.filter((c) => !c.inMoreMenu);
+  const moreCategories = categories.filter((c) => c.inMoreMenu);
+  const moreIsActive = moreCategories.some(
+    (c) => pathname === `/category/${c.slug}`
+  );
+
+  // Close the "More" dropdown on outside click or Escape.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
 
   return (
     <nav
@@ -22,35 +51,70 @@ export function NavBar({ categories }: NavBarProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between md:justify-center py-2.5">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar md:gap-2">
+          <div className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar md:gap-2 md:overflow-visible">
             <Link
               href="/"
-              className={`shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold tracking-wide uppercase transition-colors rounded-xs ${
-                isHome
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-700 hover:bg-stone-200/70 hover:text-stone-950"
-              }`}
+              aria-current={isHome ? "page" : undefined}
+              className={`${linkBase} ${isHome ? linkActive : linkIdle}`}
             >
-              Front Page
+              Home
             </Link>
 
-            {categories.map((category) => {
+            {mainCategories.map((category) => {
               const href = `/category/${category.slug}`;
               const isActive = pathname === href;
               return (
                 <Link
                   key={category.slug}
                   href={href}
-                  className={`shrink-0 px-3 py-1.5 text-xs sm:text-sm font-semibold tracking-wide uppercase transition-colors rounded-xs ${
-                    isActive
-                      ? "bg-stone-900 text-white"
-                      : "text-stone-700 hover:bg-stone-200/70 hover:text-stone-950"
-                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`${linkBase} ${isActive ? linkActive : linkIdle}`}
                 >
                   {category.name}
                 </Link>
               );
             })}
+
+            {moreCategories.length > 0 && (
+              <div ref={moreRef} className="relative hidden md:block">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                  className={`${linkBase} cursor-pointer ${
+                    moreIsActive ? linkActive : linkIdle
+                  }`}
+                >
+                  More ▾
+                </button>
+                {moreOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-40 mt-1.5 w-48 rounded-xs border border-stone-200 bg-white py-1 shadow-lg"
+                  >
+                    {moreCategories.map((category) => {
+                      const href = `/category/${category.slug}`;
+                      return (
+                        <Link
+                          key={category.slug}
+                          href={href}
+                          role="menuitem"
+                          onClick={() => setMoreOpen(false)}
+                          className={`block px-4 py-2 text-sm font-medium ${
+                            pathname === href
+                              ? "bg-stone-100 text-stone-950"
+                              : "text-stone-700 hover:bg-stone-50 hover:text-stone-950"
+                          }`}
+                        >
+                          {category.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <button
@@ -72,7 +136,7 @@ export function NavBar({ categories }: NavBarProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded px-3 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-200/70"
               >
-                Front Page
+                Home
               </Link>
               {categories.map((category) => (
                 <Link

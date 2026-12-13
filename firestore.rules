@@ -90,10 +90,16 @@ service cloud.firestore {
     function isValidArticleCategory(category) {
       return category is string &&
         category in [
+          'entertainment',
+          'travel',
+          'fashion',
+          'business',
+          'lifestyle',
+          'politics',
+          'auto',
+          'podcast',
           'world',
           'technology',
-          'business',
-          'politics',
           'science',
           'culture',
           'sports'

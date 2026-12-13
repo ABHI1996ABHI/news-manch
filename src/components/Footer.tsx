@@ -40,7 +40,7 @@ export function Footer({ categories }: FooterProps) {
                   href="/"
                   className="text-stone-400 hover:text-white transition-colors"
                 >
-                  Front Page
+                  Home
                 </Link>
               </li>
               {categories.map((category) => (

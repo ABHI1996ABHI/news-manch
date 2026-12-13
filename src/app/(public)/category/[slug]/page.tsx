@@ -57,7 +57,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       <div className="border-b-2 border-stone-900 pb-6">
         <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
           <Link href="/" className="hover:text-stone-900 hover:underline">
-            Front Page
+            Home
           </Link>
           <span className="mx-2">/</span>
           <span className="font-semibold uppercase tracking-wider text-red-700">
@@ -79,6 +79,24 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
           </span>
         </div>
       </div>
+
+      {articles.length === 0 && (
+        <section className="py-16 text-center">
+          <p className="font-editorial text-2xl font-bold text-stone-900">
+            {category.name} stories are coming soon
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-stone-600">
+            Our newsroom hasn&apos;t published in this section yet. Check back
+            shortly, or explore the latest headlines.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-block rounded-xs bg-stone-900 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-stone-700"
+          >
+            Back to Home
+          </Link>
+        </section>
+      )}
 
       {/* Category Lead Feature */}
       {featuredArticle && (

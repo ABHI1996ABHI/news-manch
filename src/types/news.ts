@@ -1,8 +1,14 @@
 export type CategorySlug =
+  | "entertainment"
+  | "travel"
+  | "fashion"
+  | "business"
+  | "lifestyle"
+  | "politics"
+  | "auto"
+  | "podcast"
   | "world"
   | "technology"
-  | "business"
-  | "politics"
   | "science"
   | "culture"
   | "sports";
@@ -14,6 +20,8 @@ export interface Category {
   name: string;
   description: string;
   accentClass: string;
+  /** Shown under "More" instead of the main navigation bar. */
+  inMoreMenu?: boolean;
 }
 
 export interface Author {

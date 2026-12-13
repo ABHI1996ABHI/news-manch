@@ -2,18 +2,25 @@ import { Article, Author, BreakingNewsItem, Category } from "@/types/news";
 
 export const CATEGORIES: Category[] = [
   {
-    slug: "world",
-    name: "World",
+    slug: "entertainment",
+    name: "Entertainment",
     description:
-      "International dispatches, geopolitical shifts, climate resilience, and cross-border infrastructure from correspondents around the globe.",
-    accentClass: "text-sky-700 bg-sky-50 border-sky-200",
+      "Film, television, music, celebrity news, and the stories behind the screen and stage.",
+    accentClass: "text-fuchsia-700 bg-fuchsia-50 border-fuchsia-200",
   },
   {
-    slug: "technology",
-    name: "Technology",
+    slug: "travel",
+    name: "Travel",
     description:
-      "Deep reporting on artificial intelligence, semiconductor breakthroughs, cybersecurity, and the systems reshaping modern life.",
-    accentClass: "text-indigo-700 bg-indigo-50 border-indigo-200",
+      "Destinations, travel guides, transport, and the people and places worth the journey.",
+    accentClass: "text-teal-700 bg-teal-50 border-teal-200",
+  },
+  {
+    slug: "fashion",
+    name: "Fashion",
+    description:
+      "Runways, designers, street style, beauty, and the business of what we wear.",
+    accentClass: "text-pink-700 bg-pink-50 border-pink-200",
   },
   {
     slug: "business",
@@ -23,11 +30,48 @@ export const CATEGORIES: Category[] = [
     accentClass: "text-emerald-700 bg-emerald-50 border-emerald-200",
   },
   {
+    slug: "lifestyle",
+    name: "Lifestyle",
+    description:
+      "Health, food, home, relationships, and ideas for living well.",
+    accentClass: "text-orange-700 bg-orange-50 border-orange-200",
+  },
+  {
     slug: "politics",
-    name: "Politics",
+    name: "Political News",
     description:
       "Legislative debates, regulatory policy, elections, and public governance examined with rigor and context.",
     accentClass: "text-rose-700 bg-rose-50 border-rose-200",
+  },
+  {
+    slug: "auto",
+    name: "Auto",
+    description:
+      "New launches, reviews, electric vehicles, motorsport, and the future of mobility.",
+    accentClass: "text-slate-700 bg-slate-50 border-slate-200",
+  },
+  {
+    slug: "podcast",
+    name: "Podcast",
+    description:
+      "Listen to our newsroom: interviews, explainers, and conversations on the day's biggest stories.",
+    accentClass: "text-violet-700 bg-violet-50 border-violet-200",
+  },
+  {
+    slug: "world",
+    name: "World",
+    description:
+      "International dispatches, geopolitical shifts, climate resilience, and cross-border infrastructure from correspondents around the globe.",
+    accentClass: "text-sky-700 bg-sky-50 border-sky-200",
+    inMoreMenu: true,
+  },
+  {
+    slug: "technology",
+    name: "Technology",
+    description:
+      "Deep reporting on artificial intelligence, semiconductor breakthroughs, cybersecurity, and the systems reshaping modern life.",
+    accentClass: "text-indigo-700 bg-indigo-50 border-indigo-200",
+    inMoreMenu: true,
   },
   {
     slug: "science",
@@ -35,6 +79,7 @@ export const CATEGORIES: Category[] = [
     description:
       "Space exploration, climate research, biotechnology, and fundamental discoveries pushing human understanding forward.",
     accentClass: "text-cyan-700 bg-cyan-50 border-cyan-200",
+    inMoreMenu: true,
   },
   {
     slug: "culture",
@@ -42,6 +87,7 @@ export const CATEGORIES: Category[] = [
     description:
       "Architecture, cinema, literature, design, and the creative movements defining contemporary society.",
     accentClass: "text-amber-800 bg-amber-50 border-amber-200",
+    inMoreMenu: true,
   },
   {
     slug: "sports",
@@ -49,6 +95,7 @@ export const CATEGORIES: Category[] = [
     description:
       "Championship coverage, tactical analysis, athlete profiles, and the business of global athletics.",
     accentClass: "text-green-700 bg-green-50 border-green-200",
+    inMoreMenu: true,
   },
 ];
 

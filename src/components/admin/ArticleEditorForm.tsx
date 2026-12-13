@@ -54,7 +54,7 @@ export function ArticleEditorForm({
   const [excerpt, setExcerpt] = useState(existingArticle?.excerpt ?? "");
   const [contentHtml, setContentHtml] = useState(initialBodyHtml);
   const [category, setCategory] = useState<CategorySlug>(
-    existingArticle?.category ?? "world"
+    existingArticle?.category ?? "entertainment"
   );
   const [imageUrl, setImageUrl] = useState(
     existingArticle?.imageUrl ?? PRESET_ILLUSTRATIONS[0].url

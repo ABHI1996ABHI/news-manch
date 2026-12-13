@@ -140,8 +140,8 @@ export default function AdminOverviewPage() {
               Your Cloud Firestore &ldquo;articles&rdquo; collection is empty
             </h2>
             <p className="mt-1 text-sm text-stone-600">
-              Populate Firestore with the 14 starter news articles across all 7
-              categories in one click, or start writing from scratch.
+              Populate Firestore with the 14 starter news articles across the
+              starter categories in one click, or start writing from scratch.
             </p>
           </div>
           <button
