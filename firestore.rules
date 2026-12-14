@@ -141,7 +141,7 @@ service cloud.firestore {
         data.category in [
           'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
           'politics', 'auto', 'podcast', 'world', 'technology', 'science',
-          'culture', 'sports'
+          'culture', 'sports', 'opinion'
         ] &&
         data.status in ['published', 'draft'] &&
         data.readingTimeMinutes is number &&

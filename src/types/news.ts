@@ -7,6 +7,7 @@ export type CategorySlug =
   | "politics"
   | "auto"
   | "podcast"
+  | "opinion"
   | "world"
   | "technology"
   | "science"

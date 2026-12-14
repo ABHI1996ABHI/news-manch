@@ -83,6 +83,9 @@ const cases=[
  ["nobody can write admins","DENY",{auth:tok(ADMIN,true),path:`${base}/admins/x@example.test`,method:"create",request:{resource:{data:{role:"owner"}}}}],
  ["owner cannot promote self from client","DENY",{auth:tok(ADMIN,true),path:adminPath,method:"update",resource:{data:{role:"writer"}},request:{resource:{data:{role:"owner"}}}}],
  ["team cannot read passkeys","DENY",{auth:tok(ADMIN,true),path:`${base}/passkeys/abc`,method:"get",resource:{data:{uid:"u1"}}}],
+ ["public cannot add newsletter subscribers directly","DENY",{path:`${base}/subscribers/a@b.test`,method:"create",request:{resource:{data:{email:"a@b.test"}}}}],
+ ["team cannot read subscribers from the client","DENY",{auth:tok(ADMIN,true),path:`${base}/subscribers/a@b.test`,method:"get",resource:{data:{email:"a@b.test"}}}],
+ ["opinion category accepted","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"opinion"}}}}],
  ["public cannot read challenges","DENY",{path:`${base}/webauthnChallenges/abc`,method:"get",resource:{data:{}}}],
 ];
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();

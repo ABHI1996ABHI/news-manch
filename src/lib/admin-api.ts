@@ -1,6 +1,6 @@
 "use client";
 
-import { getFirebaseAuth } from "@/lib/firebase";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 
 export class AdminApiError extends Error {
   constructor(
@@ -22,7 +22,8 @@ interface AdminApiInit {
 /** Calls a newsroom API route with the person's Firebase ID token. */
 export async function adminApi<T>(path: string, init: AdminApiInit = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (!init.anonymous) {
+  // Local preview (no Firebase) authenticates with its session cookie.
+  if (!init.anonymous && isFirebaseConfigured) {
     const token = await getFirebaseAuth()?.currentUser?.getIdToken();
     if (!token) throw new AdminApiError("Please sign in again.", 401);
     headers.Authorization = `Bearer ${token}`;

@@ -782,7 +782,7 @@ export function ArticleEditorForm({
                         <LayersIcon className="mr-1 inline h-3.5 w-3.5" />Side story
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Shown next to the lead story on the home page
+                        The second big card next to the lead story
                       </span>
                     </span>
                   </label>
@@ -816,7 +816,7 @@ export function ArticleEditorForm({
                         <TrendingIcon className="mr-1 inline h-3.5 w-3.5 text-sky-700" />Trending
                       </strong>
                       <span className="text-xs text-stone-500">
-                        Listed in the Most Read sidebar
+                        Featured in the In Focus row on the home page
                       </span>
                     </span>
                   </label>

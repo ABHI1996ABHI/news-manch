@@ -58,6 +58,13 @@ export const CATEGORIES: Category[] = [
     accentClass: "text-violet-700 bg-violet-50 border-violet-200",
   },
   {
+    slug: "opinion",
+    name: "Opinion",
+    description:
+      "Columns, analysis and arguments from our writers and guest contributors.",
+    accentClass: "text-amber-800 bg-amber-50 border-amber-200",
+  },
+  {
     slug: "world",
     name: "World",
     description:

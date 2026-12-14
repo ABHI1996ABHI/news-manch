@@ -1,73 +1,93 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Article } from "@/types/news";
-import { formatShortDate } from "@/lib/format";
 import { authorPath } from "@/lib/authors";
+import { categoryName } from "@/lib/categories";
 
 interface ArticleCardProps {
   article: Article;
   showCategory?: boolean;
+  /** "lead": large headline + byline (homepage top stories). */
+  size?: "lead" | "default";
+  /** Hide the byline (compact "In Focus" cards). */
+  showAuthor?: boolean;
+  priority?: boolean;
 }
 
 export function ArticleCard({
   article,
   showCategory = true,
+  size = "default",
+  showAuthor = true,
+  priority = false,
 }: ArticleCardProps) {
+  const lead = size === "lead";
   return (
-    <article className="group flex flex-col rounded-xs border border-stone-200 bg-white overflow-hidden transition-shadow hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-md border border-stone-200 bg-white shadow-xs transition-shadow duration-200 hover:shadow-md">
       <Link
         href={`/article/${article.slug}`}
-        className="relative aspect-16/9 w-full overflow-hidden bg-stone-900"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="relative aspect-16/9 w-full overflow-hidden bg-stone-100"
       >
         <Image
           src={article.imageUrl}
-          alt={article.imageCaption}
+          alt=""
           fill
+          priority={priority}
           unoptimized={article.imageUrl.endsWith(".svg")}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
+          sizes={lead ? "(max-width: 1024px) 100vw, 33vw" : "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"}
+          className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       </Link>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className={`flex flex-1 flex-col ${lead ? "p-5 sm:p-6" : "p-5"}`}>
         {showCategory && (
-          <div className="mb-2">
-            <Link
-              href={`/category/${article.category}`}
-              className="text-[11px] font-bold uppercase tracking-wider text-brand-600 hover:underline"
-            >
-              {article.category}
-            </Link>
-          </div>
+          <Link
+            href={`/category/${article.category}`}
+            className="self-start text-[11px] font-semibold uppercase tracking-wider text-brand-700 hover:underline"
+          >
+            {categoryName(article.category)}
+          </Link>
         )}
 
-        <h3 className="font-editorial text-lg sm:text-xl font-bold leading-snug text-stone-950">
+        <h3
+          className={`mt-2 font-display font-semibold leading-snug text-ink-950 ${
+            lead ? "text-xl sm:text-2xl" : "text-lg"
+          }`}
+        >
           <Link
             href={`/article/${article.slug}`}
-            className="hover:text-stone-700 transition-colors"
+            className="transition-colors hover:text-brand-700"
           >
             {article.title}
           </Link>
         </h3>
 
-        <p className="mt-2 flex-1 line-clamp-3 text-sm leading-relaxed text-stone-600">
+        <p
+          className={`mt-2 flex-1 font-serif leading-relaxed text-stone-600 ${
+            lead ? "line-clamp-3 text-[0.95rem]" : "line-clamp-2 text-sm"
+          }`}
+        >
           {article.excerpt}
         </p>
 
-        <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-xs text-stone-500">
-          <Link
-            href={authorPath(article.author)}
-            className="font-medium text-stone-700 hover:text-brand-700 hover:underline"
-          >
-            {article.author.name}
-          </Link>
-          <div className="flex items-center gap-2">
-            <time dateTime={article.publishedAt}>
-              {formatShortDate(article.publishedAt)}
-            </time>
-            <span>·</span>
-            <span>{article.readingTimeMinutes}m</span>
-          </div>
+        <div
+          className={`mt-4 flex items-center gap-3 text-xs ${
+            showAuthor ? "justify-between border-t border-stone-200 pt-3" : ""
+          }`}
+        >
+          {showAuthor && (
+            <Link
+              href={authorPath(article.author)}
+              className="truncate font-medium text-stone-800 hover:text-brand-700 hover:underline"
+            >
+              By {article.author.name}
+            </Link>
+          )}
+          <span className="shrink-0 font-mono text-stone-500">
+            {article.readingTimeMinutes} min read
+          </span>
         </div>
       </div>
     </article>

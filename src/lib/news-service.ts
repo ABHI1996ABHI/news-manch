@@ -213,3 +213,53 @@ export async function getAuthorPage(
   if (byAuthor.length > 0) return { author: bylineToProfile(byAuthor[0].author), articles: byAuthor };
   return undefined;
 }
+
+export interface HomepageData {
+  /** Two large cards: the lead story, then the side story. */
+  leads: Article[];
+  /** Numbered "Latest" list. */
+  latest: Article[];
+  /** "In Focus" cards (stories marked Trending first). */
+  focus: Article[];
+  /** "News Digest" list. */
+  digest: Article[];
+  /** Latest Opinion pieces (shown in their own box, not repeated elsewhere). */
+  opinion: Article[];
+  /** Newest publish time on the page. */
+  updatedAt: string | null;
+}
+
+/**
+ * Splits the live stories across the homepage sections so a story appears
+ * in only one of them (except Opinion, which is its own column). With few
+ * stories, later sections are simply shorter or empty.
+ */
+export async function getHomepage(): Promise<HomepageData> {
+  const sorted = await loadPublishedArticles();
+  const pool = sorted.length > 0 ? sorted : sortByNewest(ARTICLES);
+
+  const opinion = pool.filter((a) => a.category === "opinion").slice(0, 3);
+  const news = pool.filter((a) => a.category !== "opinion");
+  const used = new Set<string>();
+  const take = (candidates: Article[], count: number) => {
+    const picked = candidates.filter((a) => !used.has(a.id)).slice(0, count);
+    picked.forEach((a) => used.add(a.id));
+    return picked;
+  };
+
+  const lead = news.find((a) => a.isFeaturedHero) ?? news[0];
+  const leads = lead ? take([lead], 1) : [];
+  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 1));
+  const latest = take(news, 8);
+  const focus = take([...news.filter((a) => a.isTrending), ...news], 3);
+  const digest = take(news, 4);
+
+  return {
+    leads,
+    latest,
+    focus,
+    digest,
+    opinion,
+    updatedAt: pool[0]?.publishedAt ?? null,
+  };
+}

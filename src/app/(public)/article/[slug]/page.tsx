@@ -137,7 +137,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
       {/* Article Header */}
       <header className="mt-4 border-b border-stone-300 pb-6">
-        <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-bold leading-tight text-stone-950">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight text-ink-950">
           {article.title}
         </h1>
 

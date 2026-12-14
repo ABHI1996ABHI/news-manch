@@ -67,7 +67,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
         <div className="mt-3 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
-            <h1 className="font-editorial text-3xl sm:text-4xl md:text-5xl font-bold text-stone-950">
+            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-ink-950">
               {category.name}
             </h1>
             <p className="mt-2 max-w-2xl text-sm sm:text-base text-stone-600 leading-relaxed">

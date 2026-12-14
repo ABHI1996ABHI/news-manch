@@ -11,6 +11,7 @@ import {
   DashboardIcon,
   ExternalIcon,
   LogOutIcon,
+  MailIcon,
   MenuIcon,
   PenIcon,
   ShieldIcon,
@@ -29,6 +30,7 @@ const NAV_ITEMS: {
   { href: "/admin/articles", label: "Articles", Icon: ArticlesIcon },
   { href: "/admin/articles/new", label: "Write a story", Icon: PenIcon },
   { href: "/admin/authors", label: "Authors", Icon: UsersIcon },
+  { href: "/admin/subscribers", label: "Subscribers", Icon: MailIcon, roles: ["owner", "editor"] },
   { href: "/admin/team", label: "Team", Icon: TeamIcon, roles: ["owner"] },
   { href: "/admin/security", label: "Security", Icon: ShieldIcon },
 ];
@@ -80,7 +82,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   // Until two-step sign-in is set up, the Security page is the only stop.
   const needsSecuritySetup = Boolean(user && !user.strong);
   const roleBlocked = Boolean(
-    user && pathname.startsWith("/admin/team") && user.role !== "owner"
+    user &&
+      ((pathname.startsWith("/admin/team") && user.role !== "owner") ||
+        (pathname.startsWith("/admin/subscribers") && user.role === "writer"))
   );
 
   useEffect(() => {

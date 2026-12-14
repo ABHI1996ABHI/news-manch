@@ -76,7 +76,7 @@ export default async function AuthorPage({ params }: AuthorPageProps) {
       <header className="mt-4 flex flex-col items-start gap-6 border-b-2 border-stone-900 pb-8 sm:flex-row sm:items-center">
         <AuthorAvatar name={author.name} photoUrl={author.photoUrl} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-editorial text-3xl font-bold text-stone-950 sm:text-4xl md:text-5xl">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl md:text-5xl">
             {author.name}
           </h1>
           {author.role && (
