@@ -487,6 +487,69 @@ export const ARTICLES: Article[] = [
       "Individualized neuromuscular recovery metrics are helping clubs navigate congested winter schedules.",
     tags: ["Sports Science", "Athletics", "Analytics"],
   },
+  {
+    id: "art-15",
+    slug: "opinion-grid-permitting-speed-matters-more-than-subsidies",
+    title: "Why Industrial Policy Now Depends on Grid Permitting Speed, Not Subsidies",
+    subtitle:
+      "Billions in incentives mean little if a transmission line takes a decade to approve.",
+    excerpt:
+      "Governments keep announcing generous clean-energy subsidies. The real bottleneck is the slow, fragmented process of approving the wires that carry the power.",
+    content: [
+      "Every few months another government unveils a headline-grabbing subsidy package for factories, batteries or solar parks. The money is real. The projects mostly are not, at least not yet.",
+      "The reason is unglamorous: new plants need grid connections, and the queue to approve high-voltage lines now stretches for years in most large economies. A factory that can be built in eighteen months waits five years for power.",
+      "If policymakers want industrial policy to work, the cheapest lever is not more money but faster, single-window permitting with fixed deadlines for every agency involved.",
+    ],
+    category: "opinion",
+    author: AUTHORS.elena,
+    publishedAt: "2026-12-10T18:00:00Z",
+    readingTimeMinutes: 4,
+    imageUrl: "/images/articles/energy-grid.svg",
+    imageCaption: "Transmission corridors are the hidden constraint on new industry.",
+    tags: ["Opinion", "Energy", "Policy"],
+  },
+  {
+    id: "art-16",
+    slug: "opinion-night-trains-serious-business-travel",
+    title: "The Quiet Return of Night Trains as a Serious Business-Travel Alternative",
+    subtitle:
+      "Sleeper services are winning back travellers who are tired of airports and early alarms.",
+    excerpt:
+      "Overnight rail used to be a nostalgic novelty. Better carriages, smarter timetables and corporate travel budgets are turning it into a practical choice.",
+    content: [
+      "Ten years ago, a sleeper train was something you took once for the story. Today a growing number of business travellers book them because they arrive rested, in the city centre, at 7 a.m.",
+      "The economics have shifted too. A night on the train replaces both a flight and a hotel room, and companies with emissions targets are noticing.",
+      "Rail operators still need to fix booking systems and cross-border pricing. But the direction is clear: the night train is no longer a museum piece.",
+    ],
+    category: "opinion",
+    author: AUTHORS.mateo,
+    publishedAt: "2026-12-09T19:30:00Z",
+    readingTimeMinutes: 4,
+    imageUrl: "/images/articles/urban-transit.svg",
+    imageCaption: "Sleeper services are being modernised across several networks.",
+    tags: ["Opinion", "Travel", "Rail"],
+  },
+  {
+    id: "art-17",
+    slug: "opinion-transparent-model-audits-public-procurement",
+    title: "Transparent Model Audits Are Becoming the New Baseline for Public Procurement",
+    subtitle:
+      "If the state buys automated systems, citizens deserve to know how they were tested.",
+    excerpt:
+      "Public agencies are adopting AI tools faster than they can explain them. Independent, published audits should be a condition of every contract.",
+    content: [
+      "When a city buys software that helps decide who gets a housing inspection or a benefits review, the stakes are public. So should the testing be.",
+      "Several governments now require vendors to publish reliability and bias audits before a contract is signed. Early results suggest it improves the products, not just the paperwork.",
+      "The objection that audits slow innovation misreads the situation: trust is what lets public institutions adopt new tools at all.",
+    ],
+    category: "opinion",
+    author: AUTHORS.claire,
+    publishedAt: "2026-12-09T09:00:00Z",
+    readingTimeMinutes: 5,
+    imageUrl: "/images/articles/diplomacy-hall.svg",
+    imageCaption: "Procurement rules are catching up with automated decision systems.",
+    tags: ["Opinion", "Technology", "Governance"],
+  },
 ];
 
 export const BREAKING_NEWS: BreakingNewsItem[] = [

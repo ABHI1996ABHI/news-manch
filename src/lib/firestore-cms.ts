@@ -363,7 +363,7 @@ export async function deleteCmsArticle(id: string): Promise<void> {
 }
 
 /**
- * Seeds the 14 starter sample articles into Cloud Firestore in a single batch.
+ * Seeds the starter sample articles into Cloud Firestore in a single batch.
  */
 export async function seedFirestoreWithSampleArticles(): Promise<number> {
   if (!isFirebaseConfigured) {
