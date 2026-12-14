@@ -35,9 +35,14 @@ export default async function HomePage() {
             aside={updatedAt ? `Updated ${formatTimeUTC(updatedAt)}` : undefined}
           />
           <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {leads.map((article, index) => (
+            {leads.slice(0, 2).map((article, index) => (
               <ArticleCard key={article.id} article={article} size="lead" priority={index === 0} />
             ))}
+            {leads[2] && (
+              <div className="sm:col-span-2">
+                <ArticleCard article={leads[2]} size="wide" />
+              </div>
+            )}
           </div>
         </div>
         <div className="lg:col-span-4">

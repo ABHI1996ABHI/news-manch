@@ -215,7 +215,7 @@ export async function getAuthorPage(
 }
 
 export interface HomepageData {
-  /** Two large cards: the lead story, then the side story. */
+  /** Large cards: the lead story, the side story, then one wide card. */
   leads: Article[];
   /** Numbered "Latest" list. */
   latest: Article[];
@@ -249,7 +249,7 @@ export async function getHomepage(): Promise<HomepageData> {
 
   const lead = news.find((a) => a.isFeaturedHero) ?? news[0];
   const leads = lead ? take([lead], 1) : [];
-  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 1));
+  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 2));
   const latest = take(news, 8);
   const focus = take([...news.filter((a) => a.isTrending), ...news], 3);
   const digest = take(news, 4);

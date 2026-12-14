@@ -7,8 +7,11 @@ import { categoryName } from "@/lib/categories";
 interface ArticleCardProps {
   article: Article;
   showCategory?: boolean;
-  /** "lead": large headline + byline (homepage top stories). */
-  size?: "lead" | "default";
+  /**
+   * "lead": large headline + byline (homepage top stories).
+   * "wide": image beside the text from the sm breakpoint up.
+   */
+  size?: "lead" | "wide" | "default";
   /** Hide the byline (compact "In Focus" cards). */
   showAuthor?: boolean;
   priority?: boolean;
@@ -21,14 +24,21 @@ export function ArticleCard({
   showAuthor = true,
   priority = false,
 }: ArticleCardProps) {
-  const lead = size === "lead";
+  const lead = size === "lead" || size === "wide";
+  const wide = size === "wide";
   return (
-    <article className="group flex flex-col overflow-hidden rounded-md border border-stone-200 bg-white shadow-xs transition-shadow duration-200 hover:shadow-md">
+    <article
+      className={`group flex flex-col overflow-hidden rounded-md border border-stone-200 bg-white shadow-xs transition-shadow duration-200 hover:shadow-md ${
+        wide ? "sm:flex-row" : ""
+      }`}
+    >
       <Link
         href={`/article/${article.slug}`}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative aspect-16/9 w-full overflow-hidden bg-stone-100"
+        className={`relative aspect-16/9 w-full shrink-0 overflow-hidden bg-stone-100 ${
+          wide ? "sm:aspect-auto sm:min-h-56 sm:w-1/2" : ""
+        }`}
       >
         <Image
           src={article.imageUrl}
