@@ -17,6 +17,13 @@ import { authorPath } from "@/lib/authors";
 import { AuthorAvatar } from "@/components/AuthorAvatar";
 import { siteConfig } from "@/config/site";
 
+// sanitize-html parses inline styles with postcss, which calls Math.random();
+// a cached function may do that while the page is prerendered.
+async function cleanArticleHtml(html: string): Promise<string> {
+  "use cache";
+  return sanitizeArticleHtml(html);
+}
+
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
@@ -83,7 +90,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ]);
 
   const sanitizedHtml = article.contentHtml
-    ? sanitizeArticleHtml(article.contentHtml)
+    ? await cleanArticleHtml(article.contentHtml)
     : null;
 
   const storyUrl = `${siteConfig.url}/article/${article.slug}`;
