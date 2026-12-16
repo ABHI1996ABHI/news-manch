@@ -60,7 +60,7 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     "ul", "ol", "li", "blockquote", "hr",
     "figure", "figcaption", "img",
     "table", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "th", "td",
-    "div", "iframe",
+    "div", "iframe", "video",
   ],
   allowedAttributes: {
     a: ["href", "target", "rel", "title"],
@@ -80,6 +80,7 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     code: ["class"],
     div: ["data-youtube-video", "data-social-embed", "data-url", "class"],
     iframe: ["src", "width", "height", "allowfullscreen", "allow", "title", "frameborder", "loading", "scrolling"],
+    video: ["src", "controls", "preload", "playsinline"],
   },
   allowedStyles: {
     "*": {
@@ -91,7 +92,7 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     },
   },
   allowedSchemes: ["http", "https", "mailto", "tel"],
-  allowedSchemesByTag: { img: ["http", "https"], iframe: ["https"] },
+  allowedSchemesByTag: { img: ["http", "https"], iframe: ["https"], video: ["https"] },
   allowProtocolRelative: false,
   allowedIframeHostnames: EMBED_IFRAME_HOSTS,
   allowIframeRelativeUrls: false,
@@ -125,11 +126,32 @@ const ARTICLE_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       tagName,
       attribs: { ...attribs, loading: "lazy" },
     }),
+    // Uploaded clips only: fixed attributes (no autoplay), source checked below.
+    video: (tagName, attribs) => ({
+      tagName,
+      attribs: { src: attribs.src ?? "", controls: "", preload: "metadata", playsinline: "" },
+    }),
   },
   // Host allowlisting isn't enough: only exact player/post embed URLs.
   exclusiveFilter: (frame) =>
-    frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src),
+    (frame.tag === "iframe" && !isAllowedIframeSrc(frame.attribs.src)) ||
+    (frame.tag === "video" && !isAllowedVideoSrc(frame.attribs.src)),
 };
+
+/** Videos must be files in one of this site's Firebase Storage buckets. */
+export function isAllowedVideoSrc(src: string | undefined): boolean {
+  if (!src) return false;
+  try {
+    const url = new URL(src);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "firebasestorage.googleapis.com" &&
+      /^\/v0\/b\/theunfilttered(-staging)?\.firebasestorage\.app\/o\/article-images%2F/.test(url.pathname + "")
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Sanitizes editorial HTML with an allowlist: only known editorial tags,
