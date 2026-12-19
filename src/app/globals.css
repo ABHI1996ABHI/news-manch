@@ -329,10 +329,10 @@ body {
   pointer-events: none;
 }
 
-/* Headline ticker: one continuous left-to-right scroll, paused on
-   hover/focus. The track holds the list twice, so sliding from -50% to 0
-   loops seamlessly. Readers who prefer less motion get a static, swipeable
-   row instead. */
+/* Headline ticker: always scrolling left to right, for every reader. The
+   track holds the list twice, so sliding from -50% to 0 loops seamlessly.
+   Only keyboard focus on a headline pauses it, so it can be read and
+   followed (WCAG 2.2.2). */
 @keyframes ticker-scroll {
   from { transform: translateX(-50%); }
   to { transform: translateX(0); }
@@ -342,13 +342,6 @@ body {
   animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
 }
 
-.ticker:hover .ticker-track,
-.ticker:focus-within .ticker-track {
+.ticker:has(:focus-visible) .ticker-track {
   animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    animation: none;
-  }
 }

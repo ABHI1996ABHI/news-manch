@@ -6,10 +6,9 @@ interface BreakingNewsTickerProps {
 }
 
 /**
- * Orange headline strip under the menu. Headlines scroll continuously left
- * to right (paused on hover or keyboard focus; static and swipeable for readers who
- * prefer reduced motion). The list is rendered twice for a seamless loop;
- * the copy is hidden from screen readers and the keyboard.
+ * Orange headline strip under the menu. Headlines always scroll left to
+ * right (only keyboard focus pauses them). The list is rendered twice for a
+ * seamless loop; the copy is hidden from screen readers and the keyboard.
  */
 export function BreakingNewsTicker({ items }: BreakingNewsTickerProps) {
   if (items.length === 0) return null;
@@ -49,7 +48,7 @@ export function BreakingNewsTicker({ items }: BreakingNewsTickerProps) {
           )}
           {breaking ? "Breaking" : "Latest"}
         </span>
-        <div className="no-scrollbar relative min-w-0 flex-1 overflow-x-auto py-2 text-sm motion-safe:overflow-hidden">
+        <div className="no-scrollbar relative min-w-0 flex-1 overflow-hidden py-2 text-sm">
           <div
             className="ticker-track flex w-max pl-4"
             style={{ "--ticker-duration": duration } as React.CSSProperties}
