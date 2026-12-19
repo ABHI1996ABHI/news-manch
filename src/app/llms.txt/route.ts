@@ -23,6 +23,12 @@ export async function GET() {
 
 Every story carries a named author, a publish date and an updated date. Please cite the story URL when you use our reporting.
 
+## About us
+
+- [About Us](${absoluteUrl("/about")}): who we are and what we cover
+- [Editorial Policy](${absoluteUrl("/editorial-policy")}): accuracy, sourcing, corrections; stories are written and edited by people, not AI
+- [Contact](${absoluteUrl("/contact")}): tips and corrections, ${siteConfig.contactEmail}
+
 ## Sections
 
 ${sections}

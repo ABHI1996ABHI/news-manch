@@ -59,7 +59,7 @@ body {
   margin-bottom: 1.35rem;
 }
 
-.editorial-prose > p:first-of-type::first-letter {
+.editorial-prose:not(.no-dropcap) > p:first-of-type::first-letter {
   float: left;
   margin-right: 0.65rem;
   font-family: var(--font-editorial-serif);

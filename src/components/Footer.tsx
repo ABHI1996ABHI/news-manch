@@ -68,6 +68,21 @@ export function Footer({ categories }: FooterProps) {
           <p>
             © 2026 {siteConfig.name}. All rights reserved.
           </p>
+          <nav aria-label="About the site">
+            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+              {[
+                { href: "/about", label: "About Us" },
+                { href: "/contact", label: "Contact" },
+                { href: "/editorial-policy", label: "Editorial Policy" },
+              ].map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="text-stone-400 transition-colors hover:text-white">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p>{siteConfig.tagline}</p>
         </div>
       </div>

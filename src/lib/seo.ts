@@ -69,6 +69,21 @@ export function publisherJsonLd() {
     logo: { "@type": "ImageObject", url: LOGO_URL, width: 1022, height: 718 },
     areaServed: "IN",
     knowsLanguage: ["en", "hi"],
+    email: siteConfig.contactEmail,
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "newsroom",
+      email: siteConfig.contactEmail,
+      url: absoluteUrl("/contact"),
+      availableLanguage: ["en", "hi"],
+    },
+    // Policy pages Google News and other engines look for.
+    publishingPrinciples: absoluteUrl("/editorial-policy"),
+    ethicsPolicy: absoluteUrl("/editorial-policy#independence"),
+    verificationFactCheckingPolicy: absoluteUrl("/editorial-policy#accuracy"),
+    correctionsPolicy: absoluteUrl("/editorial-policy#corrections"),
+    unnamedSourcesPolicy: absoluteUrl("/editorial-policy#sources"),
+    masthead: absoluteUrl("/about"),
   };
 }
 

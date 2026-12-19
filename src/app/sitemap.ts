@@ -21,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: absoluteUrl("/"), lastModified: newest, changeFrequency: "hourly", priority: 1 },
+    ...["/about", "/contact", "/editorial-policy"].map((path) => ({
+      url: absoluteUrl(path),
+      lastModified: new Date("2026-12-19"),
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
     ...categories.map((category) => ({
       url: absoluteUrl(`/category/${category.slug}`),
       lastModified: latestBy.get(category.slug),
