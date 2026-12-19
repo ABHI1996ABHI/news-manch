@@ -37,12 +37,12 @@ export function Header({ categories }: HeaderProps) {
           <div className="flex flex-col items-center py-3 sm:py-4">
             <Link href="/" aria-label={`${siteConfig.name} — home`} className="inline-block">
               <Image
-                src="/brand/the-unfiltered-manch-logo.webp"
+                src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={811}
-                height={250}
+                width={1022}
+                height={718}
                 priority
-                className="h-16 w-auto sm:h-22 md:h-26"
+                className="h-20 w-auto sm:h-26 md:h-30"
               />
             </Link>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-stone-600">

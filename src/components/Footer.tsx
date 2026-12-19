@@ -25,11 +25,11 @@ export function Footer({ categories }: FooterProps) {
               className="inline-block rounded-md bg-white px-3.5 py-2.5"
             >
               <Image
-                src="/brand/the-unfiltered-manch-logo.webp"
+                src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={811}
-                height={250}
-                className="h-10 w-auto"
+                width={1022}
+                height={718}
+                className="h-16 w-auto"
               />
             </Link>
             <h2 id="newsletter-heading" className="mt-4 font-display text-xl font-semibold text-white">

@@ -12,7 +12,7 @@ export const isIndexable = process.env.SEARCH_INDEXING === "on";
 
 export const PUBLISHER_ID = `${siteConfig.url}/#publisher`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
-export const LOGO_URL = `${siteConfig.url}/brand/the-unfiltered-manch-logo.webp`;
+export const LOGO_URL = `${siteConfig.url}/brand/the-unfiltered-manch-logo-v2.webp`;
 
 /** Absolute URL for a site path or an already-absolute URL. */
 export function absoluteUrl(pathOrUrl: string): string {
@@ -66,7 +66,7 @@ export function publisherJsonLd() {
     url: siteConfig.url,
     slogan: siteConfig.tagline,
     description: siteConfig.description,
-    logo: { "@type": "ImageObject", url: LOGO_URL, width: 811, height: 250 },
+    logo: { "@type": "ImageObject", url: LOGO_URL, width: 1022, height: 718 },
     areaServed: "IN",
     knowsLanguage: ["en", "hi"],
   };

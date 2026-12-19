@@ -82,12 +82,12 @@ export default function AdminLoginPage() {
         <div className="text-center">
           <div className="mx-auto inline-block rounded-lg bg-white px-5 py-3">
             <Image
-              src="/brand/the-unfiltered-manch-logo.webp"
+              src="/brand/the-unfiltered-manch-logo-v2.webp"
               alt={siteConfig.name}
-              width={811}
-              height={250}
+              width={1022}
+              height={718}
               priority
-              className="h-14 w-auto"
+              className="h-24 w-auto"
             />
           </div>
           <h1 className="mt-4 text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">

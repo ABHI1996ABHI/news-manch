@@ -200,12 +200,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               aria-label={`${siteConfig.name} admin home`}
             >
               <Image
-                src="/brand/the-unfiltered-manch-logo.webp"
+                src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={811}
-                height={250}
+                width={1022}
+                height={718}
                 priority
-                className="h-10 w-auto"
+                className="h-16 w-auto"
               />
             </Link>
             <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-400">
