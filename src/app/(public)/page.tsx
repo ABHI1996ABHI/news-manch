@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   getArticlesByCategory,
   getCategories,
@@ -11,6 +12,10 @@ import { LatestList } from "@/components/home/LatestList";
 import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
 import { VideoRow } from "@/components/home/VideoRow";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [home, categories] = await Promise.all([getHomepage(), getCategories()]);

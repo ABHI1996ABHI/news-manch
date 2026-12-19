@@ -7,6 +7,9 @@ runConfig:
   maxInstances: 10
 
 env:
+  # Only production may be indexed by search engines (see src/lib/seo.ts).
+  - variable: SEARCH_INDEXING
+    value: "on"
   - variable: NEXT_PUBLIC_SITE_URL
     value: "https://news-web--theunfilttered.us-central1.hosted.app"
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY

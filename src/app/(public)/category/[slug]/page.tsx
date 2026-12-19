@@ -9,6 +9,8 @@ import {
 } from "@/lib/news-service";
 import { formatShortDate } from "@/lib/format";
 import { ArticleCard } from "@/components/ArticleCard";
+import { siteConfig } from "@/config/site";
+import { PUBLISHER_ID, absoluteUrl, breadcrumbJsonLd, jsonLdHtml } from "@/lib/seo";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -34,9 +36,17 @@ export async function generateMetadata({
     return { title: "Section Not Found" };
   }
 
+  const title = `${category.name} News`;
   return {
-    title: `${category.name} News`,
+    title,
     description: category.description,
+    alternates: { canonical: `/category/${category.slug}` },
+    openGraph: {
+      title: `${title} | ${siteConfig.name}`,
+      description: category.description,
+      type: "website",
+      url: `/category/${category.slug}`,
+    },
   };
 }
 
@@ -50,9 +60,36 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
   const articles = await getArticlesByCategory(category.slug);
   const [featuredArticle, ...otherArticles] = articles;
+  const sectionUrl = absoluteUrl(`/category/${category.slug}`);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": sectionUrl,
+        url: sectionUrl,
+        name: `${category.name} News`,
+        description: category.description,
+        publisher: { "@id": PUBLISHER_ID },
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: articles.slice(0, 20).map((article, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: absoluteUrl(`/article/${article.slug}`),
+          })),
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: category.name, path: `/category/${category.slug}` },
+      ]),
+    ],
+  };
 
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       {/* Category Header */}
       <div className="border-b-2 border-stone-900 pb-6">
         <nav aria-label="Breadcrumb" className="text-xs text-stone-500">

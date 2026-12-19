@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site";
+import { PUBLISHER_ID, absoluteUrl, jsonLdHtml } from "@/lib/seo";
 import { SOCIAL_NETWORKS } from "@/lib/authors";
 import { getAuthorPage } from "@/lib/news-service";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
   return {
     title: author.name,
     description,
-    alternates: { canonical: `/author/${author.slug}` },
+    alternates: { canonical: `/author/${encodeURIComponent(author.slug)}` },
     openGraph: {
       type: "profile",
       title: `${author.name} | ${siteConfig.name}`,
@@ -45,16 +46,22 @@ export default async function AuthorPage({ params }: AuthorPageProps) {
     (n): n is typeof n & { url: string } => typeof n.url === "string" && n.url.startsWith("https://")
   );
 
+  const profileUrl = absoluteUrl(`/author/${encodeURIComponent(author.slug)}`);
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: author.name,
-    jobTitle: author.role || undefined,
-    description: author.bio || undefined,
-    image: author.photoUrl || undefined,
-    url: `${siteConfig.url}/author/${author.slug}`,
-    sameAs: links.length ? links.map((l) => l.url) : undefined,
-    worksFor: { "@type": "NewsMediaOrganization", name: siteConfig.name, url: siteConfig.url },
+    "@type": "ProfilePage",
+    url: profileUrl,
+    mainEntity: {
+      "@type": "Person",
+      "@id": `${profileUrl}#person`,
+      name: author.name,
+      jobTitle: author.role || undefined,
+      description: author.bio || undefined,
+      image: author.photoUrl || undefined,
+      url: profileUrl,
+      sameAs: links.length ? links.map((l) => l.url) : undefined,
+      worksFor: { "@id": PUBLISHER_ID },
+    },
   };
 
   return (
@@ -62,7 +69,7 @@ export default async function AuthorPage({ params }: AuthorPageProps) {
       <script
         type="application/ld+json"
         // JSON-LD; "<" escaped so profile text can't close the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
 
       <nav aria-label="Breadcrumb" className="text-xs text-stone-500">

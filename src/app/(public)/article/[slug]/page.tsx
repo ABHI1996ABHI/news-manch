@@ -16,6 +16,15 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { authorPath } from "@/lib/authors";
 import { AuthorAvatar } from "@/components/AuthorAvatar";
 import { siteConfig } from "@/config/site";
+import {
+  PUBLISHER_ID,
+  absoluteUrl,
+  articleLanguage,
+  articleText,
+  breadcrumbJsonLd,
+  jsonLdHtml,
+  wordCount,
+} from "@/lib/seo";
 
 // sanitize-html parses inline styles with postcss, which calls Math.random();
 // a cached function may do that while the page is prerendered.
@@ -51,6 +60,7 @@ export async function generateMetadata({
   const title = article.seoTitle || article.title;
   const description = article.seoDescription || article.excerpt;
   const keywords = article.seoKeywords?.length ? article.seoKeywords : article.tags;
+  const image = article.imageUrl && !article.imageUrl.endsWith(".svg") ? article.imageUrl : undefined;
   return {
     title,
     description,
@@ -65,13 +75,14 @@ export async function generateMetadata({
       authors: [article.author.name],
       section: article.category,
       tags: article.tags,
-      images: article.imageUrl ? [{ url: article.imageUrl, alt: article.imageCaption }] : undefined,
+      locale: articleLanguage(article) === "hi" ? "hi_IN" : "en_IN",
+      images: image ? [{ url: image, alt: article.imageCaption || article.title }] : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: article.imageUrl ? [article.imageUrl] : undefined,
+      images: image ? [image] : undefined,
     },
   };
 }
@@ -96,38 +107,51 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const storyUrl = `${siteConfig.url}/article/${article.slug}`;
   const hashtags = article.hashtags ?? [];
   const keywords = [...(article.seoKeywords ?? []), ...article.tags];
+  const lang = articleLanguage(article);
+  const sectionName = category?.name ?? article.category;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    headline: (article.seoTitle || article.title).slice(0, 110),
-    description: article.seoDescription || article.excerpt,
-    image: article.imageUrl ? [new URL(article.imageUrl, siteConfig.url).toString()] : undefined,
-    datePublished: article.publishedAt,
-    dateModified: article.updatedAt || article.publishedAt,
-    mainEntityOfPage: storyUrl,
-    articleSection: category?.name,
-    keywords: keywords.length ? [...new Set(keywords)].join(", ") : undefined,
-    author: [
+    "@graph": [
       {
-        "@type": "Person",
-        name: article.author.name,
-        url: `${siteConfig.url}${authorPath(article.author)}`,
+        "@type": "NewsArticle",
+        "@id": `${storyUrl}#article`,
+        headline: (article.seoTitle || article.title).slice(0, 110),
+        alternativeHeadline: article.subtitle || undefined,
+        description: article.seoDescription || article.excerpt,
+        image:
+          article.imageUrl && !article.imageUrl.endsWith(".svg")
+            ? [{ "@type": "ImageObject", url: absoluteUrl(article.imageUrl), caption: article.imageCaption || undefined }]
+            : undefined,
+        datePublished: article.publishedAt,
+        dateModified: article.updatedAt || article.publishedAt,
+        mainEntityOfPage: { "@type": "WebPage", "@id": storyUrl },
+        url: storyUrl,
+        inLanguage: lang === "hi" ? "hi-IN" : "en-IN",
+        articleSection: sectionName,
+        keywords: keywords.length ? [...new Set(keywords)].join(", ") : undefined,
+        wordCount: wordCount(articleText(article)) || undefined,
+        isAccessibleForFree: true,
+        author: [
+          {
+            "@type": "Person",
+            name: article.author.name,
+            url: absoluteUrl(authorPath(article.author)),
+            jobTitle: article.author.role || undefined,
+          },
+        ],
+        publisher: { "@id": PUBLISHER_ID },
       },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: sectionName, path: `/category/${article.category}` },
+        { name: article.title, path: `/article/${article.slug}` },
+      ]),
     ],
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.name,
-      logo: { "@type": "ImageObject", url: `${siteConfig.url}/brand/the-unfiltered-manch-logo.webp` },
-    },
   };
 
   return (
-    <article className="mx-auto max-w-4xl">
-      <script
-        type="application/ld+json"
-        // JSON-LD; "<" escaped so story text can't close the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+    <article lang={lang} className="mx-auto max-w-4xl">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }} />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
         <Link href="/" className="hover:text-stone-900 hover:underline">
