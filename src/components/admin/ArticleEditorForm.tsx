@@ -338,7 +338,7 @@ export function ArticleEditorForm({
     <div className="space-y-6">
       <EmbedResizer />
       {/* Sticky Studio Action Bar */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
+      <div className="sticky top-[3.4375rem] z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/articles"
