@@ -28,6 +28,20 @@ const live={status:"published",publishAtMs:Date.now()-3600e3};
 const article=(status)=>({id:"a1",slug:"a1",title:"Headline",subtitle:"Sub",excerpt:"",imageCaption:"",category:"business",status,publishedAt:"Dec 1 2026",publishAtMs:Date.now(),content:["x"],contentHtml:"<p>x</p>",author:{id:"author-x",name:"X",role:"",bio:"",avatarInitials:"X"},readingTimeMinutes:1,imageUrl:"https://x.test/a.webp",tags:[]});
 // Every optional field set: guards the 1000-expression budget per request.
 const heavy=(status)=>({...article(status),seoTitle:"t",seoDescription:"d",pullQuote:"q",updatedAt:"x",isFeaturedHero:true,isSubHero:false,isBreaking:true,isTrending:false,tags:["a","b"],content:["x","y"],seoKeywords:["a","b"],hashtags:["c","d"],author:{id:"author-x",name:"X",role:"r",bio:"b",avatarInitials:"X",photoUrl:"https://x.test/p.webp"}});
+const navDoc=`${base}/settings/navigation`;
+const nav=(extra={})=>({main:["politics","business"],more:["world"],hidden:["sports"],updatedAt:"2026-12-19T00:00:00Z",updatedBy:"x@example.test",...extra});
+const navCases=[
+ ["navigation: anyone can read","ALLOW",{path:navDoc,method:"get",resource:{data:nav()}}],
+ ["navigation: owner saves","ALLOW",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav()}}}],
+ ["navigation: editor saves","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav()}}}],
+ ["navigation: writer can't save","DENY",{role:"writer",auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav()}}}],
+ ["navigation: needs two-step sign-in","DENY",{auth:tok(ADMIN,true,"google"),path:navDoc,method:"create",request:{resource:{data:nav()}}}],
+ ["navigation: signed-out can't save","DENY",{path:navDoc,method:"create",request:{resource:{data:nav()}}}],
+ ["navigation: unknown section rejected","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav({main:["politics","evil"]})}}}],
+ ["navigation: extra field rejected","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav({html:"<script>"})}}}],
+ ["navigation: updatedAt must be a time","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav({updatedAt:42})}}}],
+ ["navigation: main must be a list","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"create",request:{resource:{data:nav({main:"politics"})}}}],
+];
 const cases=[
  ["heavy article: owner create","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:heavy("published")}}}],
  ["heavy article: owner update live story","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:heavy("published")},request:{resource:{data:heavy("published")}}}],
@@ -88,6 +102,7 @@ const cases=[
  ["opinion category accepted","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"opinion"}}}}],
  ["public cannot read challenges","DENY",{path:`${base}/webauthnChallenges/abc`,method:"get",resource:{data:{}}}],
 ];
+cases.push(...navCases);
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();
  const body={source:{files:[{name:"firestore.rules",content:fs.readFileSync(rulesFile,"utf8")}]},
   testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:mocks(c.role)}))}};

@@ -22,6 +22,10 @@ rules_version = '2';
 //   - Public writer profiles (name, role, bio, photo, social links).
 //   - Readable by everyone; written only by Newsroom Admins, validated.
 //
+// Document: settings/navigation
+//   - Menu order/placement set on the admin Navigation page. Public read;
+//     owners and editors (two-step session) write; slugs validated.
+//
 // Collection: categories/{categorySlug}
 //   - Public readers: read allowed for navigation and category landing pages.
 //   - Authenticated Newsroom Admins: create, update, delete with schema validation.
@@ -232,6 +236,28 @@ service cloud.firestore {
         isValidCategory(request.resource.data) &&
         areImmutableFieldsUnchanged(['slug']);
 
+      allow delete: if canPublish();
+    }
+
+    // Menu arrangement (admin Navigation page): which sections sit in the
+    // menu bar, under "More" or hidden, in order. Public read; owners and
+    // editors in a two-step session write it. Section slugs must be known.
+    match /settings/navigation {
+      allow read: if true;
+      allow create, update: if canPublish() &&
+        request.resource.data.keys().hasOnly(['main', 'more', 'hidden', 'updatedAt', 'updatedBy']) &&
+        request.resource.data.keys().hasAll(['main', 'more', 'hidden']) &&
+        request.resource.data.main is list && request.resource.data.main.size() <= 14 &&
+        request.resource.data.more is list && request.resource.data.more.size() <= 14 &&
+        request.resource.data.hidden is list && request.resource.data.hidden.size() <= 14 &&
+        request.resource.data.main.concat(request.resource.data.more).concat(request.resource.data.hidden).hasOnly([
+          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
+          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
+          'culture', 'sports', 'opinion'
+        ]) &&
+        request.resource.data.get('updatedAt', request.time) is timestamp &&
+        request.resource.data.get('updatedBy', '') is string &&
+        request.resource.data.get('updatedBy', '').size() <= 200;
       allow delete: if canPublish();
     }
 

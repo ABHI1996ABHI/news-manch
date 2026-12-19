@@ -23,6 +23,21 @@ export interface Category {
   accentClass: string;
   /** Shown under "More" instead of the main navigation bar. */
   inMoreMenu?: boolean;
+  /** Left out of the menus (the section page still works). */
+  hiddenFromMenu?: boolean;
+}
+
+/**
+ * Menu arrangement set on the admin Navigation page (settings/navigation).
+ * Each list is in display order; a section in none of them keeps its
+ * default place (appended at the end).
+ */
+export interface NavigationSettings {
+  main: string[];
+  more: string[];
+  hidden: string[];
+  updatedAt?: string;
+  updatedBy?: string;
 }
 
 export interface Author {

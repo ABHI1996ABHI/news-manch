@@ -1,17 +1,19 @@
 import { cacheTag } from "next/cache";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { ARTICLES, CATEGORIES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import { MAX_FEATURED, isLive } from "@/lib/article-schedule";
 import { readLocalArticles } from "@/lib/local-store";
 import { bylineToProfile } from "@/lib/authors";
 import { hasVideo } from "@/lib/sanitize-html";
+import { NAVIGATION_DOC, applyNavigation, cleanNavigation } from "@/lib/navigation";
 import {
   Article,
   AuthorProfile,
   BreakingNewsItem,
   Category,
   CategorySlug,
+  NavigationSettings,
 } from "@/types/news";
 
 /**
@@ -72,10 +74,25 @@ async function loadPublishedArticles(): Promise<Article[]> {
   return sortByNewest(localArticles.filter((article) => isLive(article, now)));
 }
 
+/** The menu arrangement saved on the admin Navigation page, if any. */
+async function loadNavigation(): Promise<NavigationSettings | null> {
+  if (!isFirebaseConfigured) return null;
+  try {
+    const db = getFirebaseDb();
+    if (!db) return null;
+    const snap = await getDoc(doc(db, ...NAVIGATION_DOC));
+    return snap.exists() ? cleanNavigation(snap.data()) : null;
+  } catch (error) {
+    console.error("[news-service] Loading navigation failed:", error);
+    return null;
+  }
+}
+
+/** Every section, in menu order (refreshes when an editor saves). */
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheTag("news");
-  return CATEGORIES;
+  return applyNavigation(CATEGORIES, await loadNavigation());
 }
 
 export async function getCategoryBySlug(

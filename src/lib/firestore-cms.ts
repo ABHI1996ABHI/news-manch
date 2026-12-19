@@ -4,6 +4,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  serverTimestamp,
+  setDoc,
   updateDoc,
   writeBatch,
 } from "firebase/firestore";
@@ -26,7 +28,8 @@ import {
   profileToByline,
 } from "@/lib/authors";
 import { featuredToClear, publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
-import { Article, ArticleInput, AuthorProfile } from "@/types/news";
+import { Article, ArticleInput, AuthorProfile, NavigationSettings } from "@/types/news";
+import { NAVIGATION_DOC, cleanNavigation } from "@/lib/navigation";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
 const ARTICLES_COLLECTION = "articles";
@@ -446,7 +449,7 @@ const AUTHORS_COLLECTION = "authors";
 
 function requireDb() {
   if (!isFirebaseConfigured) {
-    throw new Error("Author profiles need Firebase (use the staging or live site).");
+    throw new Error("This needs Firebase (use the staging or live site).");
   }
   const db = getFirebaseDb();
   if (!db) throw new Error("Firestore is not initialized");
@@ -539,5 +542,25 @@ export async function saveCmsAuthor(
 export async function deleteCmsAuthor(slug: string): Promise<void> {
   const db = requireDb();
   await deleteDoc(doc(db, AUTHORS_COLLECTION, slug));
+  await triggerPublicRevalidation();
+}
+
+/** The saved menu arrangement, or null when none has been saved yet. */
+export async function fetchNavigationSettings(): Promise<NavigationSettings | null> {
+  if (!isFirebaseConfigured) return null;
+  const snap = await getDoc(doc(requireDb(), ...NAVIGATION_DOC));
+  return snap.exists() ? cleanNavigation(snap.data()) : null;
+}
+
+/** Saves the menu arrangement (owners and editors) and refreshes the site. */
+export async function saveNavigationSettings(nav: NavigationSettings): Promise<void> {
+  const db = requireDb();
+  await setDoc(doc(db, ...NAVIGATION_DOC), {
+    main: nav.main,
+    more: nav.more,
+    hidden: nav.hidden,
+    updatedAt: serverTimestamp(),
+    updatedBy: (getFirebaseAuth()?.currentUser?.email ?? "").slice(0, 200),
+  });
   await triggerPublicRevalidation();
 }

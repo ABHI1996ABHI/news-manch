@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { menuCategories } from "@/lib/navigation";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Category } from "@/types/news";
@@ -50,7 +51,7 @@ export function Footer({ categories }: FooterProps) {
                 Home
               </Link>
             </li>
-            {categories.map((category) => (
+            {menuCategories(categories).map((category) => (
               <li key={category.slug}>
                 <Link
                   href={`/category/${category.slug}`}

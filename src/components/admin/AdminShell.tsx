@@ -31,6 +31,7 @@ const NAV_ITEMS: {
   { href: "/admin/articles", label: "Articles", Icon: ArticlesIcon },
   { href: "/admin/articles/new", label: "Write a story", Icon: PenIcon },
   { href: "/admin/authors", label: "Authors", Icon: UsersIcon },
+  { href: "/admin/navigation", label: "Navigation", Icon: MenuIcon, roles: ["owner", "editor"] },
   { href: "/admin/subscribers", label: "Subscribers", Icon: MailIcon, roles: ["owner", "editor"] },
   { href: "/admin/team", label: "Team", Icon: TeamIcon, roles: ["owner"] },
   { href: "/admin/security", label: "Security", Icon: ShieldIcon },
