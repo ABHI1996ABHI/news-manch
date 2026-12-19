@@ -12,6 +12,9 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { siteConfig } from "@/config/site";
 import { PUBLISHER_ID, absoluteUrl, breadcrumbJsonLd, jsonLdHtml } from "@/lib/seo";
 
+/** "Business" -> "Business News"; "Political News" stays as is. */
+const sectionTitle = (name: string) => (/\bnews$/i.test(name) ? name : `${name} News`);
+
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -36,7 +39,7 @@ export async function generateMetadata({
     return { title: "Section Not Found" };
   }
 
-  const title = `${category.name} News`;
+  const title = sectionTitle(category.name);
   return {
     title,
     description: category.description,
@@ -68,7 +71,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         "@type": "CollectionPage",
         "@id": sectionUrl,
         url: sectionUrl,
-        name: `${category.name} News`,
+        name: sectionTitle(category.name),
         description: category.description,
         publisher: { "@id": PUBLISHER_ID },
         mainEntity: {
