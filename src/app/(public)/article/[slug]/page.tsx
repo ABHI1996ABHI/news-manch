@@ -97,7 +97,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   const [category, relatedArticles] = await Promise.all([
     getCategoryBySlug(article.category),
-    getRelatedArticles(article, 6),
+    getRelatedArticles(article, 3),
   ]);
 
   const sanitizedHtml = article.contentHtml

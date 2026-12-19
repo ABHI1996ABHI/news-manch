@@ -10,7 +10,7 @@ import {
   fetchAllCmsArticles,
   patchCmsArticleFlags,
 } from "@/lib/firestore-cms";
-import { DisplayStatus, displayStatus, publishTimeMs } from "@/lib/article-schedule";
+import { DisplayStatus, displayStatus, featuredToClear, publishTimeMs } from "@/lib/article-schedule";
 import { Article } from "@/types/news";
 import { canPublish } from "@/lib/team";
 import { useAdminAuth } from "@/components/admin/AdminAuthContext";
@@ -48,7 +48,7 @@ const categoryName = (slug: string) =>
   CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
 
 const PLACEMENTS = [
-  { key: "isFeaturedHero", label: "Lead story", Icon: StarIcon, on: "bg-brand-600 text-white border-brand-600" },
+  { key: "isFeaturedHero", label: "Featured (home page carousel)", Icon: StarIcon, on: "bg-brand-600 text-white border-brand-600" },
   { key: "isSubHero", label: "Side story", Icon: LayersIcon, on: "bg-ink-900 text-white border-ink-900" },
   { key: "isBreaking", label: "Breaking ticker", Icon: BoltIcon, on: "bg-red-700 text-white border-red-700" },
   { key: "isTrending", label: "Trending", Icon: TrendingIcon, on: "bg-sky-700 text-white border-sky-700" },
@@ -146,14 +146,14 @@ export default function AdminArticlesPage() {
 
   const applyPatch = async (article: Article, patch: ArticleFlagPatch) => {
     const applied = await patchCmsArticleFlags(article.id, patch, article);
-    setArticles((prev) =>
-      prev.map((item) => {
+    setArticles((prev) => {
+      // At most MAX_FEATURED featured stories; the oldest drop off.
+      const clear = new Set(applied.isFeaturedHero ? featuredToClear(prev, article.id) : []);
+      return prev.map((item) => {
         if (item.id === article.id) return { ...item, ...applied };
-        // Only one lead story at a time.
-        if (applied.isFeaturedHero && item.isFeaturedHero) return { ...item, isFeaturedHero: false };
-        return item;
-      })
-    );
+        return clear.has(item.id) ? { ...item, isFeaturedHero: false } : item;
+      });
+    });
   };
 
   const runOn = async (ids: string[], action: (a: Article) => Promise<void>, doneMessage: string) => {

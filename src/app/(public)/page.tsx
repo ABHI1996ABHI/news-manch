@@ -7,7 +7,7 @@ import {
 import { ArticleCard } from "@/components/ArticleCard";
 import { CategorySpotlights } from "@/components/CategorySpotlights";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import { LeadStory } from "@/components/home/LeadStory";
+import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { LatestList } from "@/components/home/LatestList";
 import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
@@ -19,8 +19,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const [home, categories] = await Promise.all([getHomepage(), getCategories()]);
-  const { leads, latest, videos, focus, digest, opinion } = home;
-  const [lead, ...secondary] = leads;
+  const { featured, secondary, latest, videos, focus, digest, opinion } = home;
 
   const categorySections = await Promise.all(
     categories
@@ -33,10 +32,10 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12 sm:space-y-16">
-      {/* Lead story + three under it, latest list beside */}
+      {/* Featured carousel + six cards under it, latest list beside */}
       <section aria-label="Top stories" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          {lead && <LeadStory article={lead} />}
+          <FeaturedCarousel articles={featured} />
           {secondary.length > 0 && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {secondary.map((article) => (

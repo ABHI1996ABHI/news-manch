@@ -1,3 +1,4 @@
+import { featuredToClear } from "@/lib/article-schedule";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getPreviewSession } from "@/lib/admin-session";
@@ -40,12 +41,11 @@ export async function POST(request: NextRequest) {
   }
 
   const created = buildArticleRecord(input);
-  const updatedList = created.isFeaturedHero
-    ? [
-        created,
-        ...articles.map((item) => ({ ...item, isFeaturedHero: false })),
-      ]
-    : [created, ...articles];
+  const clear = new Set(created.isFeaturedHero ? featuredToClear(articles, created.id) : []);
+  const updatedList = [
+    created,
+    ...articles.map((item) => (clear.has(item.id) ? { ...item, isFeaturedHero: false } : item)),
+  ];
 
   await writeLocalArticles(updatedList);
   revalidateTag("news", "max");

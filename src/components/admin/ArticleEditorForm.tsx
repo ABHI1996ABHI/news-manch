@@ -762,10 +762,10 @@ export function ArticleEditorForm({
                     />
                     <span>
                       <strong className="block text-xs font-bold text-stone-900">
-                        <StarIcon className="mr-1 inline h-3.5 w-3.5 text-brand-600" />Lead story
+                        <StarIcon className="mr-1 inline h-3.5 w-3.5 text-brand-600" />Featured
                       </strong>
                       <span className="text-xs text-stone-500">
-                        The big top story on the home page
+                        Rotates in the big top slot on the home page (up to 4; the oldest drops off)
                       </span>
                     </span>
                   </label>

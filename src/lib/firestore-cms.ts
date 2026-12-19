@@ -25,7 +25,7 @@ import {
   authorInitials,
   profileToByline,
 } from "@/lib/authors";
-import { publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
+import { featuredToClear, publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput, AuthorProfile } from "@/types/news";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
@@ -198,14 +198,10 @@ export async function createCmsArticle(input: ArticleInput): Promise<Article> {
     const article = createArticlePayload(input);
     const batch = writeBatch(db);
 
-    // If setting a new Featured Lead Hero, clear previous lead hero flag
+    // Keep at most MAX_FEATURED featured stories (oldest drop off).
     if (article.isFeaturedHero) {
-      for (const item of allExisting) {
-        if (item.isFeaturedHero) {
-          batch.update(doc(db, ARTICLES_COLLECTION, item.id), {
-            isFeaturedHero: false,
-          });
-        }
+      for (const clearId of featuredToClear(allExisting, article.id)) {
+        batch.update(doc(db, ARTICLES_COLLECTION, clearId), { isFeaturedHero: false });
       }
     }
 
@@ -247,12 +243,8 @@ export async function updateCmsArticle(
     const batch = writeBatch(db);
 
     if (updated.isFeaturedHero) {
-      for (const item of allExisting) {
-        if (item.id !== id && item.isFeaturedHero) {
-          batch.update(doc(db, ARTICLES_COLLECTION, item.id), {
-            isFeaturedHero: false,
-          });
-        }
+      for (const clearId of featuredToClear(allExisting, id)) {
+        batch.update(doc(db, ARTICLES_COLLECTION, clearId), { isFeaturedHero: false });
       }
     }
 
@@ -309,12 +301,8 @@ export async function patchCmsArticleFlags(
     if (patch.isFeaturedHero) {
       const allExisting = await fetchAllCmsArticles();
       const batch = writeBatch(db);
-      for (const item of allExisting) {
-        if (item.id !== id && item.isFeaturedHero) {
-          batch.update(doc(db, ARTICLES_COLLECTION, item.id), {
-            isFeaturedHero: false,
-          });
-        }
+      for (const clearId of featuredToClear(allExisting, id)) {
+        batch.update(doc(db, ARTICLES_COLLECTION, clearId), { isFeaturedHero: false });
       }
       batch.update(doc(db, ARTICLES_COLLECTION, id), {
         ...patch,

@@ -6,15 +6,15 @@ import { CategoryBadge } from "@/components/CategoryBadge";
 import { TimeAgo } from "@/components/TimeAgo";
 
 /** The homepage's main story: full-width photo with the headline over it. */
-export function LeadStory({ article }: { article: Article }) {
+export function LeadStory({ article, priority = true }: { article: Article; priority?: boolean }) {
   return (
-    <article className="group relative isolate overflow-hidden rounded-md bg-ink-950 shadow-md">
+    <article className="group relative isolate h-full overflow-hidden rounded-md bg-ink-950 shadow-md">
       <div className="relative aspect-4/5 w-full sm:aspect-16/10 lg:aspect-16/9">
         <Image
           src={article.imageUrl}
           alt=""
           fill
-          priority
+          priority={priority}
           unoptimized={article.imageUrl.endsWith(".svg")}
           sizes="(max-width: 1024px) 100vw, 66vw"
           className="object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"

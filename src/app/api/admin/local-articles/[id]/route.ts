@@ -1,3 +1,4 @@
+import { featuredToClear } from "@/lib/article-schedule";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getPreviewSession } from "@/lib/admin-session";
@@ -35,12 +36,10 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   }
 
   const updated = buildArticleRecord(input, existing);
+  const clear = new Set(updated.isFeaturedHero ? featuredToClear(articles, id) : []);
   const nextArticles = articles.map((item) => {
     if (item.id === id) return updated;
-    if (updated.isFeaturedHero && item.isFeaturedHero) {
-      return { ...item, isFeaturedHero: false };
-    }
-    return item;
+    return clear.has(item.id) ? { ...item, isFeaturedHero: false } : item;
   });
 
   await writeLocalArticles(nextArticles);
@@ -65,14 +64,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
 
   const nowIso = new Date().toISOString();
+  const clear = new Set(patch.isFeaturedHero ? featuredToClear(articles, id) : []);
   const nextArticles = articles.map((item) => {
     if (item.id === id) {
       return { ...item, ...patch, id: item.id, updatedAt: nowIso };
     }
-    if (patch.isFeaturedHero && item.isFeaturedHero) {
-      return { ...item, isFeaturedHero: false };
-    }
-    return item;
+    return clear.has(item.id) ? { ...item, isFeaturedHero: false } : item;
   });
 
   await writeLocalArticles(nextArticles);

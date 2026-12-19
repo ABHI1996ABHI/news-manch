@@ -2,7 +2,7 @@ import { cacheTag } from "next/cache";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { ARTICLES, CATEGORIES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
-import { isLive } from "@/lib/article-schedule";
+import { MAX_FEATURED, isLive } from "@/lib/article-schedule";
 import { readLocalArticles } from "@/lib/local-store";
 import { bylineToProfile } from "@/lib/authors";
 import { hasVideo } from "@/lib/sanitize-html";
@@ -223,8 +223,10 @@ export async function getAuthorPage(
 }
 
 export interface HomepageData {
-  /** The lead story (big photo) and the three stories under it. */
-  leads: Article[];
+  /** Top carousel: up to four Featured stories (newest first), topped up with the newest. */
+  featured: Article[];
+  /** The six cards under the carousel (Side stories first). */
+  secondary: Article[];
   /** Stories with a video in them, for the "Videos" row. */
   videos: Article[];
   /** Numbered "Latest" list. */
@@ -257,16 +259,16 @@ export async function getHomepage(): Promise<HomepageData> {
     return picked;
   };
 
-  const lead = news.find((a) => a.isFeaturedHero) ?? news[0];
-  const leads = lead ? take([lead], 1) : [];
-  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 3));
+  const featured = take([...news.filter((a) => a.isFeaturedHero), ...news], MAX_FEATURED);
+  const secondary = take([...news.filter((a) => a.isSubHero), ...news], 6);
   const latest = take(news, 8);
   const videos = take(news.filter((a) => hasVideo(a.contentHtml)), 4);
   const focus = take([...news.filter((a) => a.isTrending), ...news], 3);
   const digest = take(news, 4);
 
   return {
-    leads,
+    featured,
+    secondary,
     videos,
     latest,
     focus,

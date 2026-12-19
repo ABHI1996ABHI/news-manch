@@ -86,7 +86,7 @@ export default function AdminDashboardPage() {
     return {
       ...groups,
       breaking: groups.live.filter((a) => a.isBreaking),
-      hero: groups.live.find((a) => a.isFeaturedHero),
+      featured: groups.live.filter((a) => a.isFeaturedHero).sort((a, b) => publishTimeMs(b) - publishTimeMs(a)),
       subHeroes: groups.live.filter((a) => a.isSubHero),
       upcoming: [...groups.scheduled].sort((a, b) => publishTimeMs(a) - publishTimeMs(b)),
       oldestDrafts: [...groups.draft].sort((a, b) => editedAt(a) - editedAt(b)),
@@ -252,15 +252,18 @@ export default function AdminDashboardPage() {
           <dl className="mt-3 space-y-3 text-sm">
             <div>
               <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-700">
-                <StarIcon className="h-3.5 w-3.5" /> Lead story
+                <StarIcon className="h-3.5 w-3.5" /> Featured carousel ({stats.featured.length}/4)
               </dt>
-              <dd className="mt-1 text-stone-800">
-                {stats.hero ? (
-                  <Link href={`/admin/articles/${stats.hero.id}/edit`} className="font-medium hover:text-brand-700">
-                    {stats.hero.title}
+              <dd className="mt-1 space-y-1">
+                {stats.featured.map((a) => (
+                  <Link key={a.id} href={`/admin/articles/${a.id}/edit`} className="block truncate font-medium text-stone-800 hover:text-brand-700">
+                    {a.title}
                   </Link>
-                ) : (
-                  <span className="text-stone-500">Not pinned: the newest live story is used.</span>
+                ))}
+                {stats.featured.length < 4 && (
+                  <span className="block text-stone-500">
+                    {stats.featured.length === 0 ? "None featured: " : "Remaining slots: "}filled with the newest live stories.
+                  </span>
                 )}
               </dd>
             </div>

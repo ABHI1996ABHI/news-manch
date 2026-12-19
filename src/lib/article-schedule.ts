@@ -65,3 +65,21 @@ export function toLocalInputValue(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Most stories the home page carousel rotates through. */
+export const MAX_FEATURED = 4;
+
+/**
+ * Ids that must lose the Featured flag when `id` becomes featured, so at
+ * most MAX_FEATURED stay featured: the oldest (by publish time) drop off.
+ */
+export function featuredToClear(
+  all: Pick<Article, "id" | "isFeaturedHero" | "publishAtMs" | "publishedAt">[],
+  id: string
+): string[] {
+  return all
+    .filter((item) => item.id !== id && item.isFeaturedHero)
+    .sort((a, b) => publishTimeMs(b) - publishTimeMs(a))
+    .slice(MAX_FEATURED - 1)
+    .map((item) => item.id);
+}
