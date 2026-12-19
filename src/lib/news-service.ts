@@ -5,6 +5,7 @@ import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import { isLive } from "@/lib/article-schedule";
 import { readLocalArticles } from "@/lib/local-store";
 import { bylineToProfile } from "@/lib/authors";
+import { hasVideo } from "@/lib/sanitize-html";
 import {
   Article,
   AuthorProfile,
@@ -88,13 +89,20 @@ export async function getAllArticles(): Promise<Article[]> {
   return loadPublishedArticles();
 }
 
+/**
+ * Ticker headlines: stories marked Breaking, or the newest headlines when
+ * none are (so the strip is never empty). `breaking` says which it is.
+ */
 export async function getBreakingNews(): Promise<BreakingNewsItem[]> {
   const articles = await loadPublishedArticles();
   const categories = await getCategories();
   const categoryNameMap = new Map(categories.map((c) => [c.slug, c.name]));
 
-  const breakingArticles = articles.filter((article) => article.isBreaking);
-  return breakingArticles.map((article) => ({
+  const marked = articles.filter((article) => article.isBreaking);
+  const breaking = marked.length > 0;
+  const picked = breaking ? marked : articles.slice(0, 8);
+  return picked.map((article) => ({
+    breaking,
     id: `brk-${article.id}`,
     label: categoryNameMap.get(article.category) ?? article.category,
     headline: article.title,
@@ -215,8 +223,10 @@ export async function getAuthorPage(
 }
 
 export interface HomepageData {
-  /** Large cards: the lead story, the side story, then one wide card. */
+  /** The lead story (big photo) and the three stories under it. */
   leads: Article[];
+  /** Stories with a video in them, for the "Videos" row. */
+  videos: Article[];
   /** Numbered "Latest" list. */
   latest: Article[];
   /** "In Focus" cards (stories marked Trending first). */
@@ -249,13 +259,15 @@ export async function getHomepage(): Promise<HomepageData> {
 
   const lead = news.find((a) => a.isFeaturedHero) ?? news[0];
   const leads = lead ? take([lead], 1) : [];
-  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 2));
+  leads.push(...take([...news.filter((a) => a.isSubHero), ...news], 3));
   const latest = take(news, 8);
+  const videos = take(news.filter((a) => hasVideo(a.contentHtml)), 4);
   const focus = take([...news.filter((a) => a.isTrending), ...news], 3);
   const digest = take(news, 4);
 
   return {
     leads,
+    videos,
     latest,
     focus,
     digest,

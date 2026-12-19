@@ -1,101 +1,64 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BreakingNewsItem } from "@/types/news";
-import { formatTimeUTC } from "@/lib/format";
 
 interface BreakingNewsTickerProps {
   items: BreakingNewsItem[];
 }
 
+/**
+ * Orange headline strip under the menu. Headlines scroll continuously
+ * (paused on hover or keyboard focus; static and swipeable for readers who
+ * prefer reduced motion). The list is rendered twice for a seamless loop;
+ * the copy is hidden from screen readers and the keyboard.
+ */
 export function BreakingNewsTicker({ items }: BreakingNewsTickerProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-
-  useEffect(() => {
-    if (items.length <= 1 || isPaused) return;
-    const timer = setInterval(() => {
-      setActiveIndex((current) => (current + 1) % items.length);
-    }, 5500);
-    return () => clearInterval(timer);
-  }, [items.length, isPaused]);
-
   if (items.length === 0) return null;
+  const breaking = items[0].breaking;
+  // ~7s per headline keeps the reading speed steady whatever the count.
+  const duration = `${Math.max(30, items.length * 7)}s`;
 
-  const currentItem = items[activeIndex];
-
-  const handlePrev = () => {
-    setActiveIndex((current) => (current - 1 + items.length) % items.length);
-  };
-
-  const handleNext = () => {
-    setActiveIndex((current) => (current + 1) % items.length);
-  };
+  const renderList = (copy: boolean) => (
+    <ul aria-hidden={copy || undefined} className="flex shrink-0 items-center gap-10 pr-10">
+      {items.map((item) => (
+        <li key={item.id} className="flex shrink-0 items-center gap-3">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-white/70" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-100">
+            {item.label}
+          </span>
+          <Link
+            href={`/article/${item.articleSlug}`}
+            tabIndex={copy ? -1 : undefined}
+            className="whitespace-nowrap font-medium text-white underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            {item.headline}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <div
-      className="bg-stone-950 text-stone-100 border-b border-stone-800"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+    <section
+      aria-label={breaking ? "Breaking news" : "Latest headlines"}
+      className="ticker bg-brand-600 text-white"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 py-2 text-xs sm:text-sm">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xs bg-red-700 px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-              Breaking
-            </span>
-
-            <span className="hidden sm:inline-block shrink-0 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-              {currentItem.label}
-            </span>
-
-            <Link
-              href={`/article/${currentItem.articleSlug}`}
-              className="truncate font-medium text-stone-100 hover:text-amber-200 hover:underline underline-offset-4 transition-colors"
-            >
-              {currentItem.headline}
-            </Link>
-
-            <span className="hidden md:inline-block shrink-0 text-xs text-stone-400 font-mono">
-              {formatTimeUTC(currentItem.publishedAt)}
-            </span>
-          </div>
-
-          {items.length > 1 && (
-            <div className="flex shrink-0 items-center gap-1">
-              <span className="hidden sm:inline-block mr-1.5 font-mono text-[11px] text-stone-400">
-                {activeIndex + 1}/{items.length}
-              </span>
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous breaking headline"
-                className="rounded px-1.5 py-0.5 text-stone-400 hover:bg-stone-800 hover:text-white transition-colors"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsPaused((paused) => !paused)}
-                aria-label={isPaused ? "Resume ticker" : "Pause ticker"}
-                className="rounded px-1.5 py-0.5 text-[10px] font-mono text-stone-400 hover:bg-stone-800 hover:text-white transition-colors"
-              >
-                {isPaused ? "▶" : "❚❚"}
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next breaking headline"
-                className="rounded px-1.5 py-0.5 text-stone-400 hover:bg-stone-800 hover:text-white transition-colors"
-              >
-                ›
-              </button>
-            </div>
+      <div className="mx-auto flex max-w-7xl items-stretch px-4 sm:px-6 lg:px-8">
+        <span className="relative z-10 flex shrink-0 items-center gap-2 bg-ink-900 px-3 py-2 text-[11px] font-bold uppercase tracking-wider sm:px-4">
+          {breaking && (
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-400 motion-safe:animate-pulse" />
           )}
+          {breaking ? "Breaking" : "Latest"}
+        </span>
+        <div className="no-scrollbar relative min-w-0 flex-1 overflow-x-auto py-2 text-sm motion-safe:overflow-hidden">
+          <div
+            className="ticker-track flex w-max pl-4"
+            style={{ "--ticker-duration": duration } as React.CSSProperties}
+          >
+            {renderList(false)}
+            {renderList(true)}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -555,6 +555,7 @@ export const ARTICLES: Article[] = [
 export const BREAKING_NEWS: BreakingNewsItem[] = [
   {
     id: "brk-1",
+    breaking: true,
     label: "Energy Pact",
     headline:
       "14 nations sign $180B accord to link transcontinental renewable power grids via subsea corridors",
@@ -563,6 +564,7 @@ export const BREAKING_NEWS: BreakingNewsItem[] = [
   },
   {
     id: "brk-2",
+    breaking: true,
     label: "Tech",
     headline:
       "Foundries unveil production silicon-photonics interconnects, cutting AI server rack network power nearly in half",
@@ -571,6 +573,7 @@ export const BREAKING_NEWS: BreakingNewsItem[] = [
   },
   {
     id: "brk-3",
+    breaking: true,
     label: "Policy",
     headline:
       "Lawmakers introduce mandatory public reliability audits for automated government software systems",
@@ -579,6 +582,7 @@ export const BREAKING_NEWS: BreakingNewsItem[] = [
   },
   {
     id: "brk-4",
+    breaking: true,
     label: "Sports",
     headline:
       "Stoppage-time comeback seals dramatic 2-1 Continental Cup Final triumph in Lisbon",

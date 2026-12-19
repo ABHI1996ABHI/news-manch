@@ -64,7 +64,7 @@ export function Footer({ categories }: FooterProps) {
         </nav>
 
         <div className="flex flex-col items-center justify-between gap-3 py-6 text-xs text-stone-500 sm:flex-row">
-          <p className="font-mono">
+          <p>
             © 2026 {siteConfig.name}. All rights reserved.
           </p>
           <p>{siteConfig.tagline}</p>

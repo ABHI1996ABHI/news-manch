@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Devanagari, Noto_Serif, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 
@@ -13,11 +13,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Headlines on the public site (Hindi falls back to the system Devanagari font).
-const display = Space_Grotesk({
-  variable: "--font-space-grotesk",
+// Headlines: a news serif with a matching Devanagari cut, so mixed
+// Hindi/English titles read as one typeface.
+const headline = Noto_Serif({
+  variable: "--font-headline",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["600", "700", "800"],
+});
+
+const headlineHindi = Noto_Serif_Devanagari({
+  variable: "--font-headline-hi",
+  subsets: ["devanagari"],
+  weight: ["600", "700"],
+});
+
+// Hindi text in labels, menus and summaries.
+const sansHindi = Noto_Sans_Devanagari({
+  variable: "--font-sans-hi",
+  subsets: ["devanagari"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -43,7 +57,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${headline.variable} ${headlineHindi.variable} ${sansHindi.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#faf9f6] text-stone-950">
         {children}

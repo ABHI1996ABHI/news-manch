@@ -203,3 +203,8 @@ export function slugifyHeadline(title: string): string {
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
 }
+
+/** True when a story body contains a playable video (upload or YouTube). */
+export function hasVideo(html: string | undefined): boolean {
+  return !!html && /<video[\s>]|data-youtube-video|youtube(-nocookie)?\.com\/embed\//.test(html);
+}

@@ -74,7 +74,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
               {category.description}
             </p>
           </div>
-          <span className="text-xs font-mono uppercase tracking-wider text-stone-500">
+          <span className="text-xs uppercase tracking-wider text-stone-500">
             {articles.length} {articles.length === 1 ? "Story" : "Stories"}
           </span>
         </div>

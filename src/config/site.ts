@@ -4,6 +4,6 @@ export const siteConfig = {
   tagline: "News Without Filters",
   description:
     "Breaking news, investigative reporting, and in-depth analysis across entertainment, travel, fashion, business, lifestyle, politics, auto, world affairs, technology, and more.",
-  edition: "International Edition",
+  edition: "India Edition",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 } as const;

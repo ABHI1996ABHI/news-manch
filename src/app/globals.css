@@ -30,17 +30,17 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), var(--font-sans-hi), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-editorial-serif);
-  --font-display: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-headline), var(--font-headline-hi), Georgia, serif;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    sans-serif;
+  font-family: var(--font-geist-sans), var(--font-sans-hi), ui-sans-serif, system-ui,
+    -apple-system, sans-serif;
 }
 
 .font-editorial {
@@ -327,4 +327,26 @@ body {
 /* Let clicks select the block in the editor instead of the iframe. */
 .tiptap-canvas .social-embed iframe {
   pointer-events: none;
+}
+
+/* Headline ticker: one continuous scroll, paused on hover/focus.
+   Readers who prefer less motion get a static, swipeable row instead. */
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ticker-track {
+  animation: ticker-scroll var(--ticker-duration, 60s) linear infinite;
+}
+
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
 }

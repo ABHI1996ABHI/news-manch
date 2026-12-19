@@ -111,7 +111,7 @@ export default async function AuthorPage({ params }: AuthorPageProps) {
           <h2 id="author-stories" className="font-editorial text-2xl font-bold text-stone-950">
             Stories by {author.name}
           </h2>
-          <span className="font-mono text-xs uppercase tracking-wider text-stone-500">
+          <span className="text-xs uppercase tracking-wider text-stone-500">
             {articles.length} {articles.length === 1 ? "Story" : "Stories"}
           </span>
         </div>

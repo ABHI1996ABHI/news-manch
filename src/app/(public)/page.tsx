@@ -3,17 +3,19 @@ import {
   getCategories,
   getHomepage,
 } from "@/lib/news-service";
-import { formatTimeUTC } from "@/lib/format";
 import { ArticleCard } from "@/components/ArticleCard";
 import { CategorySpotlights } from "@/components/CategorySpotlights";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { LeadStory } from "@/components/home/LeadStory";
 import { LatestList } from "@/components/home/LatestList";
 import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
+import { VideoRow } from "@/components/home/VideoRow";
 
 export default async function HomePage() {
   const [home, categories] = await Promise.all([getHomepage(), getCategories()]);
-  const { leads, latest, focus, digest, opinion, updatedAt } = home;
+  const { leads, latest, videos, focus, digest, opinion } = home;
+  const [lead, ...secondary] = leads;
 
   const categorySections = await Promise.all(
     categories
@@ -26,24 +28,17 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12 sm:space-y-16">
-      {/* Top stories + latest list */}
-      <section aria-labelledby="top-heading" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <SectionHeading
-            id="top-heading"
-            title="Top Stories"
-            aside={updatedAt ? `Updated ${formatTimeUTC(updatedAt)}` : undefined}
-          />
-          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-            {leads.slice(0, 2).map((article, index) => (
-              <ArticleCard key={article.id} article={article} size="lead" priority={index === 0} />
-            ))}
-            {leads[2] && (
-              <div className="sm:col-span-2">
-                <ArticleCard article={leads[2]} size="wide" />
-              </div>
-            )}
-          </div>
+      {/* Lead story + three under it, latest list beside */}
+      <section aria-label="Top stories" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
+          {lead && <LeadStory article={lead} />}
+          {secondary.length > 0 && (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              {secondary.map((article) => (
+                <ArticleCard key={article.id} article={article} size="compact" />
+              ))}
+            </div>
+          )}
         </div>
         <div className="lg:col-span-4">
           <LatestList articles={latest} />
@@ -62,12 +57,14 @@ export default async function HomePage() {
         </section>
       )}
 
+      <VideoRow articles={videos} />
+
       {/* News digest + opinion */}
       {(digest.length > 0 || opinion.length > 0) && (
         <section aria-label="News digest and opinion" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {digest.length > 0 && (
             <div className={opinion.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
-              <SectionHeading id="digest-heading" title="News Digest" />
+              <SectionHeading id="digest-heading" title="News Digest" size="lg" />
               <DigestList articles={digest} />
             </div>
           )}

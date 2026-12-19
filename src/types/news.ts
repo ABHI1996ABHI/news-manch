@@ -117,6 +117,8 @@ export interface ArticleInput {
 
 export interface BreakingNewsItem {
   id: string;
+  /** False when these are just the newest headlines (nothing marked Breaking). */
+  breaking: boolean;
   label: string;
   headline: string;
   articleSlug: string;
