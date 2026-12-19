@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Category } from "@/types/news";
+import { menuCategories } from "@/lib/navigation";
+import { siteConfig } from "@/config/site";
 
 interface NavBarProps {
   categories: Category[];
@@ -26,8 +29,9 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
   const moreRef = useRef<HTMLDivElement>(null);
 
   const isHome = pathname === "/";
-  const mainCategories = categories.filter((c) => !c.inMoreMenu);
-  const moreCategories = categories.filter((c) => c.inMoreMenu);
+  const shown = menuCategories(categories);
+  const mainCategories = shown.filter((c) => !c.inMoreMenu);
+  const moreCategories = shown.filter((c) => c.inMoreMenu);
   const moreIsActive = moreCategories.some((c) => pathname === `/category/${c.slug}`);
 
   // Close the "More" dropdown on outside click or Escape.
@@ -55,6 +59,22 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <div className="no-scrollbar flex min-w-0 items-center gap-5 overflow-x-auto md:gap-6 md:overflow-visible">
+            {/* Logo: in the empty space left of the menu on wide screens (menu
+                items keep their place), just before Home on narrower ones. */}
+            <Link
+              href="/"
+              aria-label={`${siteConfig.name} — home`}
+              className="my-1 shrink-0 rounded-md bg-white px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 min-[1500px]:absolute min-[1500px]:top-1/2 min-[1500px]:right-[calc(50%+39.5rem)] min-[1500px]:my-0 min-[1500px]:-translate-y-1/2"
+            >
+              <Image
+                src="/brand/the-unfiltered-manch-logo-v2.webp"
+                alt={siteConfig.name}
+                width={63}
+                height={44}
+                priority
+                className="h-10 w-auto min-[1500px]:h-11"
+              />
+            </Link>
             <Link
               href="/"
               aria-current={isHome ? "page" : undefined}
@@ -142,7 +162,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
               >
                 Home
               </Link>
-              {categories.map((category) => (
+              {shown.map((category) => (
                 <Link
                   key={category.slug}
                   href={`/category/${category.slug}`}

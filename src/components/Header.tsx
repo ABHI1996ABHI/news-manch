@@ -1,6 +1,4 @@
 import { Suspense } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Category } from "@/types/news";
 import { NavBar, NavLinks } from "@/components/NavBar";
@@ -31,23 +29,6 @@ export function Header({ categories }: HeaderProps) {
             >
               Subscribe
             </a>
-          </div>
-
-          {/* Masthead */}
-          <div className="flex flex-col items-center py-2 sm:py-3">
-            <Link href="/" aria-label={`${siteConfig.name} — home`} className="inline-block">
-              <Image
-                src="/brand/the-unfiltered-manch-logo-v2.webp"
-                alt={siteConfig.name}
-                width={114}
-                height={80}
-                priority
-                className="h-14 w-auto sm:h-16 md:h-20"
-              />
-            </Link>
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-stone-600">
-              {siteConfig.tagline}
-            </p>
           </div>
         </div>
       </header>
