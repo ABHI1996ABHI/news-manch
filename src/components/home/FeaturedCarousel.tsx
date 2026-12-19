@@ -2,19 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Article } from "@/types/news";
-import { LeadStory } from "@/components/home/LeadStory";
+import { TopCard } from "@/components/home/TopCard";
 
 /** Time each featured story stays on screen. */
 const SLIDE_MS = 5000;
 
 /**
- * The home page's top slot: rotates by itself through up to four Featured
- * stories. It stops only for the pause button, keyboard focus inside it, or
+ * The home page's top slot: two Featured stories side by side, rotating by
+ * itself to the next two (four Featured stories = two pages). It stops only for the pause button, keyboard focus inside it, or
  * a hidden tab. With "reduce motion" on, slides still advance but switch
  * instantly instead of fading. Every slide stays in the HTML for search.
  */
 export function FeaturedCarousel({ articles }: { articles: Article[] }) {
-  const count = articles.length;
+  // Pages of two stories each.
+  const pages: Article[][] = [];
+  for (let i = 0; i < articles.length; i += 2) pages.push(articles.slice(i, i + 2));
+  const count = pages.length;
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false); // pause button
   const [held, setHeld] = useState(false); // keyboard focus inside
@@ -36,8 +39,16 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
 
   const go = useCallback((i: number) => setActive(((i % count) + count) % count), [count]);
 
+  const renderPage = (page: Article[], first: boolean) => (
+    <div className="grid h-full grid-cols-1 gap-6 sm:grid-cols-2">
+      {page.map((article) => (
+        <TopCard key={article.id} article={article} size="lead" priority={first} />
+      ))}
+    </div>
+  );
+
   if (count === 0) return null;
-  if (count === 1) return <LeadStory article={articles[0]} />;
+  if (count === 1) return renderPage(pages[0], true);
 
   return (
     <section
@@ -58,9 +69,9 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
     >
       {/* All slides share one grid cell, so the box keeps the slide height. */}
       <div className="grid" aria-live={playing ? "off" : "polite"}>
-        {articles.map((article, i) => (
+        {pages.map((page, i) => (
           <div
-            key={article.id}
+            key={page[0].id}
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${count}`}
@@ -69,7 +80,7 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
               i === active ? "z-[1] opacity-100" : "pointer-events-none opacity-0"
             }`}
           >
-            <LeadStory article={article} priority={i === 0} />
+            {renderPage(page, i === 0)}
           </div>
         ))}
       </div>
@@ -79,17 +90,17 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
         <button
           type="button"
           onClick={() => go(active - 1)}
-          aria-label="Previous story"
+          aria-label="Previous stories"
           className="grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-400 cursor-pointer"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </button>
-        {articles.map((article, i) => (
+        {pages.map((page, i) => (
           <button
-            key={article.id}
+            key={page[0].id}
             type="button"
             onClick={() => go(i)}
-            aria-label={`Show story ${i + 1}: ${article.title}`}
+            aria-label={`Show stories ${i + 1} of ${count}: ${page.map((a) => a.title).join(" / ")}`}
             aria-current={i === active ? "true" : undefined}
             className="grid h-8 w-6 place-items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-400 rounded-full"
           >
@@ -103,7 +114,7 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
         <button
           type="button"
           onClick={() => go(active + 1)}
-          aria-label="Next story"
+          aria-label="Next stories"
           className="grid h-8 w-8 place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-brand-400 cursor-pointer"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>

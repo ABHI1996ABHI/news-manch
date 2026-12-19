@@ -8,6 +8,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { CategorySpotlights } from "@/components/CategorySpotlights";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
+import { TopCard } from "@/components/home/TopCard";
 import { LatestList } from "@/components/home/LatestList";
 import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
@@ -32,14 +33,14 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-12 sm:space-y-16">
-      {/* Featured carousel + six cards under it, latest list beside */}
+      {/* Two Featured stories (rotating) + six cards under them, latest list beside */}
       <section aria-label="Top stories" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           <FeaturedCarousel articles={featured} />
           {secondary.length > 0 && (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
               {secondary.map((article) => (
-                <ArticleCard key={article.id} article={article} size="compact" />
+                <TopCard key={article.id} article={article} />
               ))}
             </div>
           )}
