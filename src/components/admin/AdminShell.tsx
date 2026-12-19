@@ -10,6 +10,7 @@ import {
   ArticlesIcon,
   DashboardIcon,
   ExternalIcon,
+  LockIcon,
   LogOutIcon,
   MailIcon,
   MenuIcon,
@@ -135,12 +136,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-1 p-3">
-      {NAV_ITEMS.filter(
-        ({ href, roles }) =>
-          (!roles || roles.includes(user.role)) &&
-          (!needsSecuritySetup || href === SECURITY_PATH)
-      ).map(({ href, label, Icon }) => {
+      {needsSecuritySetup && (
+        <p className="mb-1 rounded-md bg-ink-800 px-3 py-2.5 text-xs leading-relaxed text-stone-300">
+          Set up two-step sign-in on the <strong className="text-white">Security</strong> page
+          to unlock the newsroom.
+        </p>
+      )}
+      {NAV_ITEMS.filter(({ roles }) => !roles || roles.includes(user.role)).map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
+        // Until two-step sign-in is on, every page but Security is locked
+        // (Firestore rules refuse the data too), so show it as locked.
+        if (needsSecuritySetup && href !== SECURITY_PATH) {
+          return (
+            <span
+              key={href}
+              aria-disabled="true"
+              title="Unlocks after you set up two-step sign-in"
+              className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-stone-500 cursor-not-allowed"
+            >
+              <Icon className="h-4.5 w-4.5 shrink-0" />
+              <span className="flex-1">{label}</span>
+              <LockIcon className="h-3.5 w-3.5 shrink-0" />
+              <span className="sr-only">(locked until two-step sign-in is set up)</span>
+            </span>
+          );
+        }
         return (
           <Link
             key={href}
