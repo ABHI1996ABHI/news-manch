@@ -54,13 +54,14 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
       aria-label="Sections"
       className="sticky top-0 z-30 bg-ink-900 shadow-sm"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4">
+      {/* Full width (not the 7xl page column) so the logo sits at the far left. */}
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-4 lg:gap-8">
           {/* Logo: white tile so its black lettering reads on the dark bar. */}
           <Link
             href="/"
             aria-label={`${siteConfig.name} — home`}
-            className="my-1.5 shrink-0 rounded-md bg-white px-2 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+            className="my-2 shrink-0 rounded-md bg-white px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
           >
             <Image
               src="/brand/the-unfiltered-manch-logo-v2.webp"
@@ -68,7 +69,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
               width={1022}
               height={718}
               priority
-              className="h-10 w-auto sm:h-11"
+              className="h-12 w-auto sm:h-14 lg:h-16"
             />
           </Link>
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-5 overflow-x-auto md:gap-6 md:overflow-visible">
