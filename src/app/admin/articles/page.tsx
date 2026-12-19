@@ -218,7 +218,9 @@ export default function AdminArticlesPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    // Desktop: the page fills the window; header, filters and bulk bar stay
+    // put and only the story table scrolls. Phones scroll normally.
+    <div className="flex flex-col gap-5 lg:h-[calc(100dvh-3.4375rem-4rem)]">
       <PageHeader
         title="Articles"
         description="Publish, schedule, pin to the home page, or tidy up in bulk."
@@ -232,7 +234,7 @@ export default function AdminArticlesPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
 
-      <div className={`${card} space-y-3 p-3`}>
+      <div className={`${card} shrink-0 space-y-3 p-3`}>
         <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1">
           {tabs.map(({ key, label }) => (
             <button
@@ -309,7 +311,7 @@ export default function AdminArticlesPage() {
       </div>
 
       {selected.size > 0 && (
-        <div className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm text-white shadow-lg">
+        <div className="sticky top-16 z-10 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm text-white shadow-lg">
           <span className="font-semibold">{selected.size} selected</span>
           {mayPublish && (<>
           <span className="mx-1 h-4 w-px bg-ink-600" />
@@ -330,7 +332,7 @@ export default function AdminArticlesPage() {
       )}
 
       {confirmDelete && (
-        <div role="alertdialog" aria-labelledby="confirm-title" className="rounded-lg border border-red-200 bg-red-50 p-4">
+        <div role="alertdialog" aria-labelledby="confirm-title" className="shrink-0 rounded-lg border border-red-200 bg-red-50 p-4">
           <p id="confirm-title" className="text-sm font-semibold text-red-900">
             Delete {confirmDelete.length === 1 ? "this article" : `${confirmDelete.length} articles`} permanently?
           </p>
@@ -346,10 +348,10 @@ export default function AdminArticlesPage() {
         </div>
       )}
 
-      <div className={`${card} overflow-hidden`}>
-        <div className="overflow-x-auto">
+      <div className={`${card} flex min-h-0 flex-col overflow-hidden lg:flex-1`}>
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold text-stone-600">
+            <thead className="sticky top-0 z-[1] bg-stone-50 text-xs shadow-[inset_0_-1px_0_var(--color-stone-200)] font-semibold text-stone-600">
               <tr>
                 <th scope="col" className="w-10 px-4 py-3">
                   <input
@@ -494,7 +496,7 @@ export default function AdminArticlesPage() {
         </div>
 
         {filtered.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-sm text-stone-600">
+          <div className="flex shrink-0 items-center justify-between border-t border-stone-200 px-4 py-3 text-sm text-stone-600">
             <span>
               {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
             </span>
