@@ -84,8 +84,8 @@ export default function AdminLoginPage() {
             <Image
               src="/brand/the-unfiltered-manch-logo-v2.webp"
               alt={siteConfig.name}
-              width={1022}
-              height={718}
+              width={137}
+              height={96}
               priority
               className="h-24 w-auto"
             />

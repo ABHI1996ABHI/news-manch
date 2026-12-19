@@ -202,8 +202,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Image
                 src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={1022}
-                height={718}
+                width={91}
+                height={64}
                 priority
                 className="h-16 w-auto"
               />

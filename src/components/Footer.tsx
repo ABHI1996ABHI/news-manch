@@ -27,8 +27,8 @@ export function Footer({ categories }: FooterProps) {
               <Image
                 src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={1022}
-                height={718}
+                width={91}
+                height={64}
                 className="h-16 w-auto"
               />
             </Link>
