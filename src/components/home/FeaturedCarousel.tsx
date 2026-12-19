@@ -8,33 +8,25 @@ import { LeadStory } from "@/components/home/LeadStory";
 const SLIDE_MS = 2000;
 
 /**
- * The home page's top slot: rotates through up to four Featured stories.
- * Pauses while the reader hovers or focuses it, when the tab is hidden, or
- * with the pause button; never auto-rotates for people who ask for reduced
- * motion. Every slide stays in the HTML so search engines see all of them.
+ * The home page's top slot: rotates by itself through up to four Featured
+ * stories. It stops only for the pause button, keyboard focus inside it, or
+ * a hidden tab. With "reduce motion" on, slides still advance but switch
+ * instantly instead of fading. Every slide stays in the HTML for search.
  */
 export function FeaturedCarousel({ articles }: { articles: Article[] }) {
   const count = articles.length;
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false); // pause button
-  const [held, setHeld] = useState(false); // hover / keyboard focus
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [held, setHeld] = useState(false); // keyboard focus inside
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReducedMotion(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
     const onVisibility = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      mq.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const playing = count > 1 && !paused && !held && !reducedMotion && !hidden;
+  const playing = count > 1 && !paused && !held && !hidden;
 
   useEffect(() => {
     if (!playing) return;
@@ -52,9 +44,10 @@ export function FeaturedCarousel({ articles }: { articles: Article[] }) {
       aria-roledescription="carousel"
       aria-label="Featured stories"
       className="relative"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
+      // Keyboard focus pauses (WCAG 2.2.2); mouse clicks on the dots don't.
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) setHeld(true);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
       }}
