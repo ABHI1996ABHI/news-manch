@@ -8,6 +8,7 @@ const isDev = process.env.NODE_ENV !== "production";
  * - connect: Firebase Auth / Firestore / token endpoints.
  * - frames: Firebase auth handler (Google popup) and allowed video embeds.
  * - images: any https source (articles may embed remote images).
+ * - media: uploaded story videos, served from Firebase Storage.
  */
 const csp = [
   "default-src 'self'",
@@ -15,6 +16,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  "media-src 'self' blob: https://firebasestorage.googleapis.com",
   `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com${isDev ? " http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com https://www.instagram.com https://platform.twitter.com",
   "object-src 'none'",
