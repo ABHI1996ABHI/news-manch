@@ -6,8 +6,8 @@ interface BreakingNewsTickerProps {
 }
 
 /**
- * Orange headline strip under the menu. Headlines scroll continuously
- * (paused on hover or keyboard focus; static and swipeable for readers who
+ * Orange headline strip under the menu. Headlines scroll continuously left
+ * to right (paused on hover or keyboard focus; static and swipeable for readers who
  * prefer reduced motion). The list is rendered twice for a seamless loop;
  * the copy is hidden from screen readers and the keyboard.
  */

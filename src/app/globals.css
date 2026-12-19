@@ -329,11 +329,13 @@ body {
   pointer-events: none;
 }
 
-/* Headline ticker: one continuous scroll, paused on hover/focus.
-   Readers who prefer less motion get a static, swipeable row instead. */
+/* Headline ticker: one continuous left-to-right scroll, paused on
+   hover/focus. The track holds the list twice, so sliding from -50% to 0
+   loops seamlessly. Readers who prefer less motion get a static, swipeable
+   row instead. */
 @keyframes ticker-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 
 .ticker-track {
