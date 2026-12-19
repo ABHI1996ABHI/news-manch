@@ -5,7 +5,7 @@ import { Article } from "@/types/news";
 import { LeadStory } from "@/components/home/LeadStory";
 
 /** Time each featured story stays on screen. */
-const SLIDE_MS = 2000;
+const SLIDE_MS = 5000;
 
 /**
  * The home page's top slot: rotates by itself through up to four Featured
