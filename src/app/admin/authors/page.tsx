@@ -10,6 +10,7 @@ import { useAdminAuth } from "@/components/admin/AdminAuthContext";
 import { canPublish } from "@/lib/team";
 import { EyeIcon, PenIcon, PlusIcon, TrashIcon } from "@/components/admin/icons";
 import { Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, card } from "@/components/admin/ui";
+import { LogoLoader } from "@/components/LogoLoader";
 
 export default function AdminAuthorsPage() {
   const { user } = useAdminAuth();
@@ -101,7 +102,7 @@ export default function AdminAuthorsPage() {
       )}
 
       {loading ? (
-        <p className="py-10 text-center text-sm text-stone-500">Loading authors…</p>
+        <LogoLoader className="py-10" size="sm" label="Loading authors…" />
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {authors.map((a) => (

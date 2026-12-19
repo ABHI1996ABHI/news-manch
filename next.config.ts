@@ -58,7 +58,14 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The loader's two images must show instantly on a slow connection, so
+    // browsers keep them for a week instead of re-checking each time.
+    const keepAWeek = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/brand/logo-loader.webp", headers: keepAWeek },
+      { source: "/icons/icon-192.png", headers: keepAWeek },
+    ];
   },
   turbopack: {
     rules: {

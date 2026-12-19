@@ -6,6 +6,7 @@ import { fetchAllCmsArticles } from "@/lib/firestore-cms";
 import { bylineToProfile } from "@/lib/authors";
 import { AuthorProfile } from "@/types/news";
 import { AuthorForm } from "@/components/admin/AuthorForm";
+import { LogoLoader } from "@/components/LogoLoader";
 
 /** ?from=<byline id> pre-fills from an existing article byline. */
 function NewAuthor() {
@@ -28,13 +29,13 @@ function NewAuthor() {
     };
   }, [from]);
 
-  if (!initial) return <p className="py-10 text-center text-sm text-stone-500">Loading…</p>;
+  if (!initial) return <LogoLoader className="py-10" size="sm" />;
   return <AuthorForm mode="create" initial={initial} />;
 }
 
 export default function NewAuthorPage() {
   return (
-    <Suspense fallback={<p className="py-10 text-center text-sm text-stone-500">Loading…</p>}>
+    <Suspense fallback={<LogoLoader className="py-10" size="sm" />}>
       <NewAuthor />
     </Suspense>
   );

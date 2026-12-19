@@ -11,6 +11,7 @@ import {
   card,
   inputBase,
 } from "@/components/admin/ui";
+import { LogoLoader } from "@/components/LogoLoader";
 
 interface Subscriber {
   email: string;
@@ -133,7 +134,7 @@ export default function SubscribersPage() {
         </div>
 
         {subscribers === null ? (
-          <p className="p-6 text-sm text-stone-500">Loading…</p>
+          <LogoLoader className="p-6" size="sm" label="Loading subscribers…" />
         ) : filtered.length === 0 ? (
           <p className="p-6 text-sm text-stone-500">
             {subscribers.length === 0

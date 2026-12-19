@@ -30,6 +30,7 @@ import {
   card,
   relativeTime,
 } from "@/components/admin/ui";
+import { LogoLoader } from "@/components/LogoLoader";
 
 const categoryName = (slug: string) =>
   CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
@@ -335,7 +336,11 @@ export default function AdminDashboardPage() {
               <StatusBadge status={displayStatus(a, now)} />
             </li>
           ))}
-          {loading && <li className="px-5 py-8 text-center text-sm text-stone-500">Loading…</li>}
+          {loading && (
+            <li className="px-5 py-8">
+              <LogoLoader size="sm" />
+            </li>
+          )}
         </ul>
       </section>
     </div>

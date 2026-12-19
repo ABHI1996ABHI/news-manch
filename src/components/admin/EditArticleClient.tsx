@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fetchCmsArticleById } from "@/lib/firestore-cms";
 import { Article } from "@/types/news";
 import { ArticleEditorForm } from "@/components/admin/ArticleEditorForm";
+import { LogoLoader } from "@/components/LogoLoader";
 
 export function EditArticleClient({ articleId }: { articleId: string }) {
   const [article, setArticle] = useState<Article | null>(null);
@@ -40,9 +41,7 @@ export function EditArticleClient({ articleId }: { articleId: string }) {
 
   if (loading) {
     return (
-      <div className="py-16 text-center text-sm text-stone-500">
-        Loading story into editor...
-      </div>
+      <LogoLoader className="py-16" label="Loading the story…" />
     );
   }
 

@@ -25,6 +25,7 @@ import {
   estimateReadingTimeMinutes,
   sanitizeArticleHtml,
 } from "@/lib/sanitize-html";
+import { LogoLoader } from "@/components/LogoLoader";
 
 interface RichTextEditorProps {
   initialHtml: string;
@@ -259,8 +260,8 @@ export function RichTextEditor({
 
   if (!editor) {
     return (
-      <div className="min-h-[32rem] rounded-xs border border-stone-300 bg-white p-6 text-sm text-stone-400">
-        Loading editor…
+      <div className="flex min-h-[32rem] items-center justify-center rounded-xs border border-stone-300 bg-white p-6">
+        <LogoLoader size="sm" label="Loading the editor…" />
       </div>
     );
   }

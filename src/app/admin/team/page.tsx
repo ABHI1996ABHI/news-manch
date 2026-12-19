@@ -16,6 +16,7 @@ import {
   inputBase,
   relativeTime,
 } from "@/components/admin/ui";
+import { LogoLoader } from "@/components/LogoLoader";
 
 type Confirm = { kind: "remove" | "reset"; email: string } | null;
 
@@ -117,7 +118,7 @@ export default function TeamPage() {
             Team members {members ? `(${members.length})` : ""}
           </h2>
           {members === null ? (
-            <p className="px-5 py-6 text-sm text-stone-500">Loading…</p>
+            <LogoLoader className="px-5 py-6" size="sm" label="Loading the team…" />
           ) : (
             <ul className="divide-y divide-stone-100">
               {members.map((m) => {

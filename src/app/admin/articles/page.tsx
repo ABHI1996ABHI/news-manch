@@ -37,6 +37,7 @@ import {
   inputBase,
   relativeTime,
 } from "@/components/admin/ui";
+import { LogoLoader } from "@/components/LogoLoader";
 
 type StatusTab = "all" | DisplayStatus;
 type Placement = "all" | "hero" | "subhero" | "breaking" | "trending";
@@ -381,8 +382,8 @@ export default function AdminArticlesPage() {
             <tbody className="divide-y divide-stone-100">
               {loading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-stone-500">
-                    Loading articles…
+                  <td colSpan={6} className="px-4 py-12">
+                    <LogoLoader size="sm" label="Loading stories…" />
                   </td>
                 </tr>
               )}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { siteConfig } from "@/config/site";
 import { useAdminAuth } from "@/components/admin/AdminAuthContext";
+import { LogoLoader } from "@/components/LogoLoader";
 import {
   ArticlesIcon,
   DashboardIcon,
@@ -119,11 +120,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     roleBlocked
   ) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-100 text-sm text-stone-600">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-600 border-t-transparent motion-reduce:animate-none" />
-          Loading newsroom…
-        </span>
+      <div className="min-h-screen flex items-center justify-center bg-stone-100">
+        <LogoLoader size="lg" label="Loading the newsroom…" />
       </div>
     );
   }

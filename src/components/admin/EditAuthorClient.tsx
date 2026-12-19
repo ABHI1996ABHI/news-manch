@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fetchCmsAuthor } from "@/lib/firestore-cms";
 import { AuthorProfile } from "@/types/news";
 import { AuthorForm } from "@/components/admin/AuthorForm";
+import { LogoLoader } from "@/components/LogoLoader";
 
 export function EditAuthorClient({ slug }: { slug: string }) {
   const [author, setAuthor] = useState<AuthorProfile | null>(null);
@@ -34,6 +35,6 @@ export function EditAuthorClient({ slug }: { slug: string }) {
       </div>
     );
   }
-  if (!author) return <p className="py-10 text-center text-sm text-stone-500">Loading author…</p>;
+  if (!author) return <LogoLoader className="py-10" size="sm" label="Loading author…" />;
   return <AuthorForm mode="edit" initial={author} />;
 }

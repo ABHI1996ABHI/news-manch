@@ -346,3 +346,61 @@ body {
 .ticker:has(:focus-visible) .ticker-track {
   animation-play-state: paused;
 }
+
+/* Logo loader (components/LogoLoader.tsx): the logo spins in 3D like a
+   coin, pausing on each face; the shadow narrows when it is edge-on. */
+.logo-loader {
+  position: relative;
+  perspective: 700px;
+}
+
+.logo-loader__coin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: logo-loader-spin 2.8s infinite;
+}
+
+.logo-loader__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 6px 10px rgb(42 43 54 / 0.18));
+}
+
+.logo-loader__face--back {
+  transform: rotateY(180deg);
+}
+
+.logo-loader__shadow {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: -18%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(42 43 54 / 0.28), transparent);
+  animation: logo-loader-shadow 2.8s infinite;
+}
+
+@keyframes logo-loader-spin {
+  0% { transform: rotateX(10deg) rotateY(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  35% { transform: rotateX(10deg) rotateY(180deg); }
+  50% { transform: rotateX(10deg) rotateY(180deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  85% { transform: rotateX(10deg) rotateY(360deg); }
+  100% { transform: rotateX(10deg) rotateY(360deg); }
+}
+
+@keyframes logo-loader-shadow {
+  0%, 35%, 50%, 85%, 100% { transform: scaleX(1); opacity: 1; }
+  17.5%, 67.5% { transform: scaleX(0.35); opacity: 0.6; }
+}
+
+@keyframes logo-loader-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

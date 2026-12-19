@@ -9,6 +9,7 @@ import { fetchNavigationSettings, saveNavigationSettings } from "@/lib/firestore
 import { isFirebaseConfigured } from "@/lib/firebase";
 import { applyNavigation, defaultNavigation, type MenuPlacement } from "@/lib/navigation";
 import type { NavigationSettings } from "@/types/news";
+import { LogoLoader } from "@/components/LogoLoader";
 
 const NAMES = new Map<string, string>(CATEGORIES.map((c) => [c.slug, c.name]));
 
@@ -145,7 +146,7 @@ export default function NavigationPage() {
       {dirty && !saving && <Notice tone="info">You have unsaved changes.</Notice>}
 
       {!draft ? (
-        <p className="text-sm text-stone-500">Loading the menu…</p>
+        <LogoLoader className="py-10" size="sm" label="Loading the menu…" />
       ) : (
         <>
           <section aria-labelledby="nav-preview" className={`${card} p-4`}>
