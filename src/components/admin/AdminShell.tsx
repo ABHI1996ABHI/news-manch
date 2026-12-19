@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -87,6 +87,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         (pathname.startsWith("/admin/subscribers") && user.role === "writer"))
   );
 
+  // Pages pin their own bars under this header: publish its real height
+  // (it grows a little on narrow screens) as --admin-header-h.
+  const [headerH, setHeaderH] = useState(55);
+  const headerRef = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const sync = () => setHeaderH(Math.ceil(el.getBoundingClientRect().height));
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (isLoginRoute || loading) return;
     if (!user) router.replace("/admin/login");
@@ -150,7 +162,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900 lg:flex">
+    <div
+      className="min-h-screen bg-stone-100 text-stone-900 lg:flex"
+      style={{ "--admin-header-h": `${headerH}px` } as React.CSSProperties}
+    >
       {/* Sidebar (desktop) / drawer (mobile) */}
       <aside
         className={`${
@@ -218,7 +233,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-8">
+        <header ref={headerRef} className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

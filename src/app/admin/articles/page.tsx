@@ -220,7 +220,7 @@ export default function AdminArticlesPage() {
   return (
     // Desktop: the page fills the window; header, filters and bulk bar stay
     // put and only the story table scrolls. Phones scroll normally.
-    <div className="flex flex-col gap-5 lg:h-[calc(100dvh-3.4375rem-4rem)]">
+    <div className="flex flex-col gap-5 lg:h-[calc(100dvh-var(--admin-header-h,3.4375rem)-4rem)]">
       <PageHeader
         title="Articles"
         description="Publish, schedule, pin to the home page, or tidy up in bulk."
@@ -311,7 +311,7 @@ export default function AdminArticlesPage() {
       </div>
 
       {selected.size > 0 && (
-        <div className="sticky top-16 z-10 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm text-white shadow-lg">
+        <div className="sticky top-[var(--admin-header-h,4rem)] z-10 flex shrink-0 flex-wrap items-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-4 py-2.5 text-sm text-white shadow-lg">
           <span className="font-semibold">{selected.size} selected</span>
           {mayPublish && (<>
           <span className="mx-1 h-4 w-px bg-ink-600" />

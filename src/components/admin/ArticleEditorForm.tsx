@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -334,11 +334,28 @@ export function ArticleEditorForm({
     </div>
   );
 
+  // The formatting toolbar sticks under this action bar, whose height
+  // changes when it wraps on narrow screens: keep the offset in sync.
+  const actionBarRef = useRef<HTMLDivElement>(null);
+  const [actionBarH, setActionBarH] = useState(64);
+  useEffect(() => {
+    const bar = actionBarRef.current;
+    if (!bar) return;
+    const sync = () => setActionBarH(Math.ceil(bar.getBoundingClientRect().height));
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="space-y-6">
+    <div
+      className="space-y-6"
+      style={{ "--editor-sticky-top": `calc(var(--admin-header-h, 3.4375rem) + ${actionBarH}px)` } as React.CSSProperties}
+    >
       <EmbedResizer />
-      {/* Sticky Studio Action Bar */}
-      <div className="sticky top-[3.4375rem] z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
+      {/* Sticky Studio Action Bar (the formatting toolbar sticks just below it) */}
+      <div ref={actionBarRef} className="sticky top-[var(--admin-header-h,3.4375rem)] z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
             href="/admin/articles"

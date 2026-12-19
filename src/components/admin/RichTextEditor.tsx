@@ -284,7 +284,10 @@ export function RichTextEditor({
       <div
         role="toolbar"
         aria-label="Formatting"
-        className="sticky top-0 z-20 flex flex-wrap items-center gap-0.5 border-b border-stone-200 bg-stone-50 px-2 py-1.5"
+        className={`sticky z-[5] flex flex-wrap items-center gap-0.5 border-b border-stone-200 bg-stone-50 px-2 py-1.5 ${
+          // Below the page's sticky bars; at the very top in full-screen focus mode.
+          fullscreen ? "top-0" : "top-[var(--editor-sticky-top,0px)]"
+        }`}
       >
         <ToolbarButton title="Undo (⌘Z)" onClick={() => editor.chain().focus().undo().run()} disabled={sourceMode || !editor.can().undo()}>
           ↶
