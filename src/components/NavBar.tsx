@@ -64,15 +64,15 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
             <Link
               href="/"
               aria-label={`${siteConfig.name} — home`}
-              className="my-1 shrink-0 rounded-md bg-white px-1.5 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 min-[1500px]:absolute min-[1500px]:top-1/2 min-[1500px]:right-[calc(50%+39.5rem)] min-[1500px]:my-0 min-[1500px]:-translate-y-1/2"
+              className="my-0.5 shrink-0 rounded-md bg-white px-3 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 min-[1500px]:absolute min-[1500px]:top-1/2 min-[1500px]:right-[calc(50%+39.5rem)] min-[1500px]:my-0 min-[1500px]:-translate-y-1/2"
             >
               <Image
                 src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={74}
-                height={52}
+                width={80}
+                height={56}
                 priority
-                className="h-12 w-auto min-[1500px]:h-13"
+                className="h-14 w-auto"
               />
             </Link>
             <Link
