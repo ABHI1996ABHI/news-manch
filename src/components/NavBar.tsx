@@ -13,7 +13,7 @@ interface NavBarProps {
 }
 
 const linkBase =
-  "relative shrink-0 py-3.5 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px]";
+  "relative shrink-0 py-[22px] text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px]";
 const linkIdle = "text-stone-200 hover:text-white after:bg-transparent hover:after:bg-white/40";
 const linkActive = "text-white font-semibold after:bg-brand-500";
 
@@ -69,10 +69,10 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
               <Image
                 src="/brand/the-unfiltered-manch-logo-v2.webp"
                 alt={siteConfig.name}
-                width={63}
-                height={44}
+                width={74}
+                height={52}
                 priority
-                className="h-10 w-auto min-[1500px]:h-11"
+                className="h-12 w-auto min-[1500px]:h-13"
               />
             </Link>
             <Link
