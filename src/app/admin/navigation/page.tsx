@@ -220,7 +220,7 @@ export default function NavigationPage() {
                                 id={`place-${slug}`}
                                 value={key}
                                 onChange={(e) => place(key, slug, e.target.value as MenuPlacement)}
-                                className="h-9 shrink-0 rounded-md border border-stone-300 bg-white px-2 text-xs text-stone-700 focus:border-stone-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4501f]/40"
+                                className="h-9 shrink-0 rounded-md border border-stone-300 bg-white px-2 text-xs text-stone-700 focus:border-stone-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
                               >
                                 <option value="main">Menu bar</option>
                                 <option value="more">More</option>
