@@ -60,7 +60,7 @@ export function InfoPage({ path, title, intro, schemaType, updated, lead, childr
         <p className="mt-3 text-xs text-stone-500">
           Last updated{" "}
           <time dateTime={updated}>
-            {new Date(updated).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}
+            {new Date(updated).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}
           </time>
         </p>
       </header>

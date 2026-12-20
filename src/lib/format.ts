@@ -28,20 +28,29 @@ const MONTHS_LONG = [
   "December",
 ] as const;
 
+/** India Standard Time: UTC+5:30, no daylight saving. */
+const IST_OFFSET_MS = 330 * 60 * 1000;
+
 /**
- * Deterministic UTC date formatters that avoid locale/timezone hydration
- * mismatches and require no runtime clock access during static prerendering.
+ * The moment as India time, read with the getUTC* methods. Deterministic
+ * (no locale or server time zone), so server and browser render the same.
  */
+function ist(isoString: string): Date {
+  return new Date(new Date(isoString).getTime() + IST_OFFSET_MS);
+}
+
+/** "Dec 20, 2026" (India time). */
 export function formatShortDate(isoString: string): string {
-  const date = new Date(isoString);
+  const date = ist(isoString);
   const month = MONTHS_SHORT[date.getUTCMonth()];
   const day = date.getUTCDate();
   const year = date.getUTCFullYear();
   return `${month} ${day}, ${year}`;
 }
 
+/** "December 20, 2026 · 8:19 PM IST". */
 export function formatLongDateTime(isoString: string): string {
-  const date = new Date(isoString);
+  const date = ist(isoString);
   const month = MONTHS_LONG[date.getUTCMonth()];
   const day = date.getUTCDate();
   const year = date.getUTCFullYear();
@@ -49,15 +58,9 @@ export function formatLongDateTime(isoString: string): string {
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   const period = hours24 >= 12 ? "PM" : "AM";
   const hours12 = hours24 % 12 || 12;
-  return `${month} ${day}, ${year} · ${hours12}:${minutes} ${period} UTC`;
+  return `${month} ${day}, ${year} · ${hours12}:${minutes} ${period} IST`;
 }
 
-export function formatTimeUTC(isoString: string): string {
-  const date = new Date(isoString);
-  const hours = String(date.getUTCHours()).padStart(2, "0");
-  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
-  return `${hours}:${minutes} UTC`;
-}
 
 const WEEKDAYS = [
   "Sunday",
@@ -69,9 +72,9 @@ const WEEKDAYS = [
   "Saturday",
 ] as const;
 
-/** "Monday, December 14, 2026" (UTC). */
+/** "Monday, December 14, 2026" (India time). */
 export function formatLongDate(isoString: string): string {
-  const date = new Date(isoString);
+  const date = ist(isoString);
   return `${WEEKDAYS[date.getUTCDay()]}, ${MONTHS_LONG[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 }
 
@@ -93,11 +96,11 @@ export function formatTimeAgo(isoString: string, now: number): string | null {
  * same on the server and in the browser (no hydration mismatch).
  */
 export function formatIstDateTime(isoString: string): string {
-  const ist = new Date(new Date(isoString).getTime() + 330 * 60 * 1000);
-  const month = MONTHS_SHORT[ist.getUTCMonth()];
-  const hours24 = ist.getUTCHours();
+  const date = ist(isoString);
+  const month = MONTHS_SHORT[date.getUTCMonth()];
+  const hours24 = date.getUTCHours();
   const hours12 = String(hours24 % 12 || 12).padStart(2, "0");
-  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
+  const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   const period = hours24 >= 12 ? "pm" : "am";
-  return `${month} ${ist.getUTCDate()}, ${ist.getUTCFullYear()}, ${hours12}:${minutes} ${period} IST`;
+  return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}, ${hours12}:${minutes} ${period} IST`;
 }

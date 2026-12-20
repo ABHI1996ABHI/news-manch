@@ -40,6 +40,7 @@ import {
   displayStatus,
   publishTimeMs,
   toLocalInputValue,
+  fromLocalInputValue,
 } from "@/lib/article-schedule";
 
 const SEO_TITLE_LIMIT = 60;
@@ -172,7 +173,7 @@ export function ArticleEditorForm({
   const parsedKeywords = parseKeywords(keywordsInput);
   const parsedHashtags = parseHashtags(hashtagsInput);
 
-  const publishAtMs = publishAtLocal ? Date.parse(publishAtLocal) : NaN;
+  const publishAtMs = fromLocalInputValue(publishAtLocal);
   // eslint-disable-next-line react-hooks/purity -- render-time clock is fine for a hint
   const isFutureSchedule = !Number.isNaN(publishAtMs) && publishAtMs > Date.now();
 
@@ -563,7 +564,7 @@ export function ArticleEditorForm({
                     className="block text-xs font-semibold text-stone-700"
                   >
                     Publish date &amp; time{" "}
-                    <span className="font-normal text-stone-400">(your local time)</span>
+                    <span className="font-normal text-stone-400">(India time, IST)</span>
                   </label>
                   <div className="mt-1 flex gap-2">
                     <input
@@ -592,7 +593,7 @@ export function ArticleEditorForm({
                   }`}
                 >
                   {isFutureSchedule
-                    ? `Scheduled: goes live ${new Date(publishAtMs).toLocaleString()} (appears on the site within ~15 minutes of that time). Readers can't see it before then.`
+                    ? `Scheduled: goes live ${new Date(publishAtMs).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST (appears on the site within ~15 minutes of that time). Readers can't see it before then.`
                     : publishAtLocal
                     ? "This date is in the past, so the story goes live immediately with this date."
                     : "Leave empty to publish immediately. Pick a future time to schedule."}

@@ -455,11 +455,11 @@ export default function AdminArticlesPage() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-xs text-stone-600">
-                        <span title={new Date(when).toLocaleString()}>
+                        <span title={`${new Date(when).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST`}>
                           {status === "scheduled" ? (
                             <span className="font-semibold text-sky-800">{relativeTime(when, now)}</span>
                           ) : (
-                            new Date(when).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+                            new Date(when).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
                           )}
                         </span>
                       </td>

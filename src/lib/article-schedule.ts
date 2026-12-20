@@ -59,11 +59,17 @@ export function resolvePublishTime(
   return { publishedAt: new Date(ms).toISOString(), publishAtMs: ms };
 }
 
-/** `YYYY-MM-DDTHH:mm` in the browser's local time, for <input type="datetime-local">. */
+/** `YYYY-MM-DDTHH:mm` in India time, for <input type="datetime-local">. */
 export function toLocalInputValue(ms: number): string {
-  const d = new Date(ms);
+  // India time (UTC+5:30), whatever the editor's computer is set to.
+  const d = new Date(ms + 330 * 60 * 1000);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+/** Reads a datetime-local value ("2026-12-20T20:19") as India time. */
+export function fromLocalInputValue(value: string): number {
+  return value ? Date.parse(`${value}:00+05:30`) : NaN;
 }
 
 /** Most stories the home page carousel rotates through. */

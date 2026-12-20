@@ -457,7 +457,7 @@ export function RichTextEditor({
       {recovery && (
         <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
           <span>
-            Unsaved changes from {new Date(recovery.savedAt).toLocaleString()} were found on this device.
+            Unsaved changes from {new Date(recovery.savedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST were found on this device.
           </span>
           <button type="button" onClick={restoreDraft} className="rounded bg-amber-900 px-2.5 py-1 font-semibold text-white hover:bg-amber-800 cursor-pointer">
             Restore
@@ -516,7 +516,7 @@ export function RichTextEditor({
           {sourceMode
             ? "Editing HTML — switch back to apply (unsafe tags are removed)"
             : savedAt
-              ? `Draft autosaved on this device · ${new Date(savedAt).toLocaleTimeString()}`
+              ? `Draft autosaved on this device · ${new Date(savedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", timeStyle: "short" })} IST`
               : "Rich text · Semantic HTML · Autosaves on this device"}
         </span>
         <span className="font-mono">

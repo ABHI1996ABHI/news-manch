@@ -157,7 +157,7 @@ export default function SubscribersPage() {
                   <tr key={s.email}>
                     <td className="px-4 py-3 font-medium text-stone-900">{s.email}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-stone-600">
-                      {new Date(s.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                      {new Date(s.createdAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}
                     </td>
                     <td className="px-4 py-3 capitalize text-stone-600">{s.source}</td>
                     <td className="px-4 py-3 text-right">

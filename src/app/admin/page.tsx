@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
                     {a.title}
                   </Link>
                   <p className="text-xs text-stone-500">
-                    {new Date(publishTimeMs(a)).toLocaleString()} · {categoryName(a.category)}
+                    {new Date(publishTimeMs(a)).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST · {categoryName(a.category)}
                   </p>
                 </div>
                 <span className="shrink-0 text-xs font-semibold text-sky-800">
