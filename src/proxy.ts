@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import legacy from "@/data/wp-redirects.json";
+import wpUploads from "@/data/wp-uploads.json";
 
 /**
  * Runs before rendering, so crawlers get real status codes:
@@ -10,6 +11,11 @@ import legacy from "@/data/wp-redirects.json";
  * 2. Unknown /article/, /author/ and /category/ addresses get a real 404.
  *    (With Cache Components the page shell is sent before the page can call
  *    notFound(), which would leave a 200 status.)
+ * 3. Old uploaded files (/wp-content/uploads/YYYY/MM/name) move to the same
+ *    file in Firebase Storage (copied there by the WordPress import).
+ * 4. Other host names (App Hosting address, www) move to the public site
+ *    address, once SITE_HOST_ALIASES is set at go-live.
+ * Other old WordPress addresses are in src/config/legacy-redirects.ts.
  */
 const REDIRECTS: Record<string, string> = legacy;
 
@@ -129,8 +135,56 @@ function withCheck(res: NextResponse, check: Check) {
   return res;
 }
 
+/** Lower-case host names that should move to NEXT_PUBLIC_SITE_URL. */
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+const HOST_ALIASES = new Set(
+  (process.env.SITE_HOST_ALIASES ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+/** The host the reader typed (App Hosting forwards it). */
+function requestHost(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  return (forwarded || request.headers.get("host") || "").toLowerCase().replace(/:\d+$/, "");
+}
+
+const UPLOADS = new Set<string>(wpUploads);
+const STORAGE_BUCKET = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "";
+
+/** /wp-content/uploads/2025/02/a-300x200.jpg → the imported file's public URL. */
+function uploadUrl(parts: string[]): string | null {
+  if (parts.length !== 5 || !STORAGE_BUCKET) return null;
+  const [, , year, month, file] = parts;
+  if (!/^\d{4}$/.test(year) || !/^\d{2}$/.test(month)) return null;
+  // Same naming as the import: YYYY-MM-<file, unsafe characters → "-">.
+  const safe = (name: string) => `${year}-${month}-${name.replace(/[^A-Za-z0-9._-]/g, "-").slice(-100)}`;
+  const name = decode(file);
+  // WordPress also served resized copies (name-300x200.jpg) and "-scaled" originals.
+  const candidates = [name, name.replace(/-\d+x\d+(\.[a-z0-9]+)$/i, "$1"), name.replace(/-scaled(\.[a-z0-9]+)$/i, "$1")];
+  for (const candidate of candidates) {
+    const object = safe(candidate);
+    if (UPLOADS.has(object)) {
+      const path = encodeURIComponent(`article-images/wp-import/${object}`);
+      return `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET}/o/${path}?alt=media`;
+    }
+  }
+  return null;
+}
+
 export async function proxy(request: NextRequest) {
+  if (HOST_ALIASES.size > 0 && SITE_URL && HOST_ALIASES.has(requestHost(request))) {
+    const target = new URL(request.nextUrl.pathname + request.nextUrl.search, SITE_URL);
+    return NextResponse.redirect(target, 308);
+  }
+
   const parts = request.nextUrl.pathname.split("/").filter(Boolean);
+
+  if (parts[0] === "wp-content" && parts[1] === "uploads") {
+    const target = uploadUrl(parts);
+    return target ? NextResponse.redirect(target, 301) : NextResponse.next();
+  }
 
   if (parts.length === 2 && KINDS[parts[0]]) {
     const check = await checkPage(KINDS[parts[0]], norm(parts[1]), request.nextUrl.origin);
@@ -146,16 +200,8 @@ export async function proxy(request: NextRequest) {
   return NextResponse.redirect(url, 308);
 }
 
-// WordPress post URLs (one segment) and story/author/section pages.
+// Every request except Next.js build files: the host check (4) applies to
+// all of them; everything else returns quickly when it doesn't apply.
 export const config = {
-  matcher: [
-    "/:slug",
-    "/:slug/",
-    "/article/:slug",
-    "/article/:slug/",
-    "/author/:slug",
-    "/author/:slug/",
-    "/category/:slug",
-    "/category/:slug/",
-  ],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

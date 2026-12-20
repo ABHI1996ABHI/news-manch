@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { legacyRedirects } from "./src/config/legacy-redirects";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -56,6 +57,10 @@ const nextConfig: NextConfig = {
         hostname: "**",
       },
     ],
+  },
+  // Old WordPress addresses (see src/config/legacy-redirects.ts).
+  async redirects() {
+    return legacyRedirects;
   },
   async headers() {
     // The loader's two images must show instantly on a slow connection, so
