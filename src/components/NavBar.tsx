@@ -86,7 +86,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
     >
       {/* Phones: menu button, logo, Subscribe; section tabs below. */}
       <div className="md:hidden">
-        <div className="flex h-14 items-center gap-1.5 px-2">
+        <div className="relative flex h-14 items-center gap-1.5 px-2">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((open) => !open)}
@@ -103,7 +103,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
             href="/"
             aria-label={`${siteConfig.name} — home`}
             onClick={closeMenu}
-            className="shrink-0 rounded-md bg-white px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+            className="absolute left-1/2 top-1/2 shrink-0 -translate-x-1/2 -translate-y-1/2 rounded-md bg-white px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
           >
             <Image
               src="/brand/the-unfiltered-manch-logo-v2.webp"
