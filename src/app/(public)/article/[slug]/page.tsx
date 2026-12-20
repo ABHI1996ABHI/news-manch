@@ -217,7 +217,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       </figure>
 
       {/* Story Body */}
-      <div className="mx-auto max-w-2xl">
+      <div className="article-body mx-auto max-w-2xl">
         {sanitizedHtml ? (
           <>
             <EmbedResizer />

@@ -59,6 +59,31 @@ body {
   margin-bottom: 1.35rem;
 }
 
+/* Story text is justified, like a newspaper column. Hyphenation (by the
+   article's lang) keeps word gaps even; quotes and captions stay left. */
+.article-body p,
+.article-body li {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+
+/* On phones the short lines beside the drop cap would stretch apart. */
+@media (max-width: 639px) {
+  .article-body .editorial-prose > p:first-of-type {
+    text-align: start;
+  }
+}
+
+.article-body blockquote p,
+.article-body figcaption,
+.article-body figcaption p {
+  text-align: start;
+  hyphens: manual;
+  -webkit-hyphens: manual;
+}
+
 .editorial-prose:not(.no-dropcap) > p:first-of-type::first-letter {
   float: left;
   margin-right: 0.65rem;
