@@ -12,6 +12,7 @@ import { authorInitials } from "@/lib/authors";
 import { resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput } from "@/types/news";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
+import { cleanSummary } from "@/lib/summary";
 
 const nonEmpty = (list: string[]) => (list.length ? list : undefined);
 
@@ -105,6 +106,7 @@ export function buildArticleRecord(
     isTrending: input.isTrending,
     seoTitle: input.seoTitle?.trim().slice(0, 120) || undefined,
     seoDescription: input.seoDescription?.trim().slice(0, 320) || undefined,
+    summary: cleanSummary(input.summary) || undefined,
     seoKeywords: nonEmpty(parseKeywords(input.seoKeywords)),
     hashtags: nonEmpty(parseHashtags(input.hashtags)),
   };

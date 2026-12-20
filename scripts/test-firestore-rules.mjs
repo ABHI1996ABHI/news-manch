@@ -27,7 +27,7 @@ const draft={status:"draft"};
 const live={status:"published",publishAtMs:Date.now()-3600e3};
 const article=(status)=>({id:"a1",slug:"a1",title:"Headline",subtitle:"Sub",excerpt:"",imageCaption:"",category:"business",status,publishedAt:"Dec 1 2026",publishAtMs:Date.now(),content:["x"],contentHtml:"<p>x</p>",author:{id:"author-x",name:"X",role:"",bio:"",avatarInitials:"X"},readingTimeMinutes:1,imageUrl:"https://x.test/a.webp",tags:[]});
 // Every optional field set: guards the 1000-expression budget per request.
-const heavy=(status)=>({...article(status),seoTitle:"t",seoDescription:"d",pullQuote:"q",updatedAt:"x",isFeaturedHero:true,isSubHero:false,isBreaking:true,isTrending:false,tags:["a","b"],content:["x","y"],seoKeywords:["a","b"],hashtags:["c","d"],author:{id:"author-x",name:"X",role:"r",bio:"b",avatarInitials:"X",photoUrl:"https://x.test/p.webp"}});
+const heavy=(status)=>({...article(status),seoTitle:"t",seoDescription:"d",summary:"In short: the main facts of the story.",pullQuote:"q",updatedAt:"x",isFeaturedHero:true,isSubHero:false,isBreaking:true,isTrending:false,tags:["a","b"],content:["x","y"],seoKeywords:["a","b"],hashtags:["c","d"],author:{id:"author-x",name:"X",role:"r",bio:"b",avatarInitials:"X",photoUrl:"https://x.test/p.webp"}});
 const navDoc=`${base}/settings/navigation`;
 const nav=(extra={})=>({main:["politics","business"],more:["world"],hidden:["sports"],updatedAt:"2026-12-19T00:00:00Z",updatedBy:"x@example.test",...extra});
 const navCases=[
@@ -84,6 +84,8 @@ const cases=[
  ["editor can publish","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:article("draft")},request:{resource:{data:article("published")}}}],
  ["writer cannot edit author profiles","DENY",{role:"writer",auth:tok(ADMIN,true),path:`${base}/authors/jane-doe`,method:"create",request:{resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}}],
  ["article with keywords + hashtags allowed","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),seoKeywords:["budget 2027","GST"],hashtags:["Budget2027","बजट"]}}}}],
+ ["article with summary allowed","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),summary:"About a hundred words on what happened."}}}}],
+ ["summary must be text","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),summary:["not","text"]}}}}],
  ["hashtags must be a list","DENY",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),hashtags:"#a #b"}}}}],
  // authors
  ["public can read author profile","ALLOW",{path:`${base}/authors/jane-doe`,method:"get",resource:{data:{slug:"jane-doe",name:"Jane",role:"",bio:""}}}],

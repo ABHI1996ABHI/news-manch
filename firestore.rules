@@ -131,7 +131,8 @@ service cloud.firestore {
           'pullQuote', 'category', 'author', 'status', 'publishedAt', 'updatedAt',
           'readingTimeMinutes', 'imageUrl', 'imageCaption', 'tags',
           'isFeaturedHero', 'isSubHero', 'isBreaking', 'isTrending',
-          'publishAtMs', 'seoTitle', 'seoDescription', 'seoKeywords', 'hashtags'
+          'publishAtMs', 'seoTitle', 'seoDescription', 'seoKeywords', 'hashtags',
+          'summary'
         ]) &&
         data.keys().hasAll([
           'id', 'slug', 'title', 'subtitle', 'excerpt', 'content', 'category',
@@ -153,7 +154,8 @@ service cloud.firestore {
         isValidAuthor(data.author) &&
         data.get('publishAtMs', 0) is number &&
         data.get('seoKeywords', []) is list &&
-        data.get('hashtags', []) is list;
+        data.get('hashtags', []) is list &&
+        data.get('summary', '') is string;
     }
 
     function isValidProfileLink(social, key) {

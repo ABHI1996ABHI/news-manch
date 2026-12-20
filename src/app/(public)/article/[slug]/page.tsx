@@ -118,6 +118,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         headline: (article.seoTitle || article.title).slice(0, 110),
         alternativeHeadline: article.subtitle || undefined,
         description: article.seoDescription || article.excerpt,
+        abstract: article.summary || undefined,
         image:
           article.imageUrl && !article.imageUrl.endsWith(".svg")
             ? [{ "@type": "ImageObject", url: absoluteUrl(article.imageUrl), caption: article.imageCaption || undefined }]
@@ -197,6 +198,19 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           <ShareButton url={storyUrl} title={article.title} hashtags={hashtags} />
         </div>
       </header>
+
+      {/* In short: the editor's ~100-word summary */}
+      {article.summary && (
+        <section
+          aria-labelledby="story-summary"
+          className="mt-6 rounded-r-md border-l-4 border-brand-500 bg-white px-5 py-4 shadow-xs ring-1 ring-stone-200 sm:px-6 sm:py-5"
+        >
+          <h2 id="story-summary" className="text-xs font-bold uppercase tracking-widest text-brand-700">
+            {lang === "hi" ? "संक्षेप में" : "In short"}
+          </h2>
+          <p className="mt-2 text-base leading-relaxed text-stone-800 sm:text-[1.05rem]">{article.summary}</p>
+        </section>
+      )}
 
       {/* Hero Visual */}
       <figure className="my-8">

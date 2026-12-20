@@ -83,6 +83,8 @@ export interface Article {
   publishAtMs?: number;
   updatedAt?: string;
   /** Optional search/social overrides (fallback: title / excerpt). */
+  /** "In short" summary under the headline (about 100 words, editor-written). */
+  summary?: string;
   seoTitle?: string;
   seoDescription?: string;
   /** Search keywords (meta keywords + structured data). */
@@ -116,6 +118,7 @@ export interface ArticleInput {
   status: ArticleStatus;
   /** ISO time to publish at; empty = now (or keep existing). */
   publishAt?: string;
+  summary?: string;
   seoTitle?: string;
   seoDescription?: string;
   seoKeywords?: string[];
