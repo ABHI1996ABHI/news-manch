@@ -252,7 +252,7 @@ export interface HomepageData {
   focus: Article[];
   /** "News Digest" list. */
   digest: Article[];
-  /** Latest Opinion pieces (shown in their own box, not repeated elsewhere). */
+  /** Latest Opinion pieces (up to 8; top-right column, not repeated elsewhere). */
   opinion: Article[];
   /** Newest publish time on the page. */
   updatedAt: string | null;
@@ -267,12 +267,18 @@ export async function getHomepage(): Promise<HomepageData> {
   const sorted = await loadPublishedArticles();
   const pool = sorted.length > 0 ? sorted : sortByNewest(ARTICLES);
 
-  const opinion = pool.filter((a) => a.category === "opinion").slice(0, 3);
+  const opinion = pool.filter((a) => a.category === "opinion").slice(0, 8);
   const news = pool.filter((a) => a.category !== "opinion");
   const used = new Set<string>();
   const take = (candidates: Article[], count: number) => {
-    const picked = candidates.filter((a) => !used.has(a.id)).slice(0, count);
-    picked.forEach((a) => used.add(a.id));
+    // A flagged story is also in the plain list: skip repeats as we go.
+    const picked: Article[] = [];
+    for (const a of candidates) {
+      if (picked.length >= count) break;
+      if (used.has(a.id)) continue;
+      used.add(a.id);
+      picked.push(a);
+    }
     return picked;
   };
 

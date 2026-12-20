@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const [home, categories] = await Promise.all([getHomepage(), getCategories()]);
   const { featured, secondary, latest, videos, focus, digest, opinion } = home;
+  const hasOpinion = opinion.length > 0;
 
   const categorySections = await Promise.all(
     categories
@@ -57,7 +58,20 @@ export default async function HomePage() {
           )}
         </div>
         <div className="lg:col-span-4">
-          <LatestList articles={latest} />
+          {/* Opinion takes the side column when there is any; Latest News
+              then moves down beside the News Digest. */}
+          {hasOpinion ? (
+            <LatestList
+              articles={opinion}
+              title="Opinion"
+              headingId="opinion-side-heading"
+              label="author"
+              moreHref="/category/opinion"
+              moreLabel="All opinion"
+            />
+          ) : (
+            <LatestList articles={latest} />
+          )}
         </div>
       </section>
 
@@ -75,18 +89,25 @@ export default async function HomePage() {
 
       <VideoRow articles={videos} />
 
-      {/* News digest + opinion */}
-      {(digest.length > 0 || opinion.length > 0) && (
-        <section aria-label="News digest and opinion" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {/* News digest + (when Opinion is in the top column) Latest News.
+          Phones don't show the top columns, so they get the Opinion box here
+          instead; their Latest stories are already in "Top News". */}
+      {(digest.length > 0 || hasOpinion) && (
+        <section aria-label="News digest and more" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {digest.length > 0 && (
-            <div className={opinion.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
+            <div className={hasOpinion ? "lg:col-span-7" : "lg:col-span-12"}>
               <SectionHeading id="digest-heading" title="News Digest" size="lg" />
               <DigestList articles={digest} />
             </div>
           )}
-          {opinion.length > 0 && (
+          {hasOpinion && (
             <div className={digest.length > 0 ? "lg:col-span-5" : "lg:col-span-12"}>
-              <OpinionBox articles={opinion} />
+              <div className="md:hidden">
+                <OpinionBox articles={opinion.slice(0, 3)} />
+              </div>
+              <div className="hidden md:block">
+                <LatestList articles={latest} />
+              </div>
             </div>
           )}
         </section>
