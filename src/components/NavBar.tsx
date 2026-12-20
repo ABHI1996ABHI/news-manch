@@ -17,6 +17,12 @@ const linkBase =
 const linkIdle = "text-stone-200 hover:text-white after:bg-transparent hover:after:bg-white/40";
 const linkActive = "text-white font-semibold after:bg-brand-500";
 
+// Phone section tabs (white strip under the dark bar).
+const tabBase =
+  "relative shrink-0 py-3 text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-sm";
+const tabIdle = "text-stone-700 after:bg-transparent";
+const tabActive = "font-semibold text-brand-700 after:bg-brand-600";
+
 export function NavBar({ categories }: NavBarProps) {
   const pathname = usePathname();
   return <NavLinks categories={categories} pathname={pathname} />;
@@ -27,6 +33,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const isHome = pathname === "/";
   const shown = menuCategories(categories);
@@ -51,12 +58,130 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
     };
   }, [moreOpen]);
 
+  // Phone menu: close on Escape.
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
+
+  // Phone tabs: bring the current section's tab into view.
+  useEffect(() => {
+    const strip = tabsRef.current;
+    const active = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !active) return;
+    strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
+
+  const closeMenu = () => setMobileMenuOpen(false);
+
   return (
+    <>
     <nav
       aria-label="Sections"
       className="sticky top-0 z-30 bg-ink-900 shadow-sm"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* Phones: menu button, logo, Subscribe; section tabs below. */}
+      <div className="md:hidden">
+        <div className="flex h-14 items-center gap-1.5 px-2">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-sections"
+            aria-label={mobileMenuOpen ? "Close sections menu" : "Open sections menu"}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-400"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+              {mobileMenuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
+          <Link
+            href="/"
+            aria-label={`${siteConfig.name} — home`}
+            onClick={closeMenu}
+            className="shrink-0 rounded-md bg-white px-2.5 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+          >
+            <Image
+              src="/brand/the-unfiltered-manch-logo-v2.webp"
+              alt={siteConfig.name}
+              width={80}
+              height={56}
+              priority
+              className="h-11 w-auto"
+            />
+          </Link>
+          <a
+            href="#newsletter"
+            onClick={closeMenu}
+            className="ml-auto shrink-0 rounded-md border border-white/40 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-400"
+          >
+            Subscribe
+          </a>
+        </div>
+
+        {mobileMenuOpen && (
+          <div
+            id="mobile-sections"
+            className="max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-white/15 px-4 py-3"
+          >
+            <div className="grid grid-cols-2 gap-1">
+              <Link
+                href="/"
+                onClick={closeMenu}
+                aria-current={isHome ? "page" : undefined}
+                className="rounded-md px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                Home
+              </Link>
+              {shown.map((category) => {
+                const href = `/category/${category.slug}`;
+                return (
+                  <Link
+                    key={category.slug}
+                    href={href}
+                    onClick={closeMenu}
+                    aria-current={pathname === href ? "page" : undefined}
+                    className={`rounded-md px-3 py-2.5 text-sm hover:bg-white/10 hover:text-white ${
+                      pathname === href ? "bg-white/10 font-semibold text-white" : "text-stone-200"
+                    }`}
+                  >
+                    {category.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div
+          ref={tabsRef}
+          className="no-scrollbar flex gap-5 overflow-x-auto border-b border-stone-200 bg-white px-4"
+        >
+          <Link href="/" aria-current={isHome ? "page" : undefined} className={`${tabBase} ${isHome ? tabActive : tabIdle}`}>
+            Home
+          </Link>
+          {shown.map((category) => {
+            const href = `/category/${category.slug}`;
+            const isActive = pathname === href;
+            return (
+              <Link
+                key={category.slug}
+                href={href}
+                aria-current={isActive ? "page" : undefined}
+                className={`${tabBase} ${isActive ? tabActive : tabIdle}`}
+              >
+                {category.name}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 max-md:hidden sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <div className="no-scrollbar flex min-w-0 items-center gap-5 overflow-x-auto md:gap-6 md:overflow-visible">
             {/* Logo: in the empty space left of the menu on wide screens (menu
@@ -141,40 +266,97 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-sections"
-            className="my-2 shrink-0 rounded-md border border-white/30 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/10 md:hidden"
-          >
-            {mobileMenuOpen ? "Close" : "Sections"}
-          </button>
         </div>
+      </div>
+    </nav>
 
-        {mobileMenuOpen && (
-          <div id="mobile-sections" className="border-t border-white/15 py-3 md:hidden">
-            <div className="grid grid-cols-2 gap-1">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-md px-3 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
-              >
-                Home
-              </Link>
-              {shown.map((category) => (
-                <Link
-                  key={category.slug}
-                  href={`/category/${category.slug}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-md px-3 py-2.5 text-sm text-stone-200 hover:bg-white/10 hover:text-white"
-                >
-                  {category.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
+    <MobileBottomBar
+      isHome={isHome}
+      menuOpen={mobileMenuOpen}
+      onToggleMenu={() => setMobileMenuOpen((open) => !open)}
+      onNavigate={closeMenu}
+    />
+    </>
+  );
+}
+
+const barItem =
+  "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500";
+
+/** Phones: fixed bar at the bottom of the screen. */
+function MobileBottomBar({
+  isHome,
+  menuOpen,
+  onToggleMenu,
+  onNavigate,
+}: {
+  isHome: boolean;
+  menuOpen: boolean;
+  onToggleMenu: () => void;
+  onNavigate: () => void;
+}) {
+  const icon = "h-6 w-6";
+  return (
+    <nav
+      aria-label="Quick links"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(0,0,0,0.06)] md:hidden"
+    >
+      <div className="mx-auto flex max-w-md items-stretch">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          aria-current={isHome ? "page" : undefined}
+          className={`${barItem} ${isHome ? "text-brand-700" : "text-stone-600"}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+          Home
+        </Link>
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            onToggleMenu();
+          }}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-sections"
+          className={`${barItem} ${menuOpen ? "text-brand-700" : "text-stone-600"}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth={1.8}>
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+          </svg>
+          Sections
+        </button>
+        <div className="flex flex-1 items-center justify-center">
+          <a
+            href="#newsletter"
+            onClick={onNavigate}
+            className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3.5 6 8.5 7 8.5-7" />
+            </svg>
+            Subscribe
+          </a>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className={`${barItem} text-stone-600`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+          </svg>
+          Top
+        </button>
       </div>
     </nav>
   );

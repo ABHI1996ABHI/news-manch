@@ -429,3 +429,11 @@ body {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Horizontal scrollers (phone section tabs) without a visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

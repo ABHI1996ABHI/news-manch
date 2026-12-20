@@ -11,13 +11,13 @@ interface FooterProps {
 
 export function Footer({ categories }: FooterProps) {
   return (
-    <footer className="mt-16 bg-ink-900 text-stone-300">
+    <footer className="mt-16 bg-ink-900 text-stone-300 max-md:mt-10 max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Newsletter */}
         <section
           id="newsletter"
           aria-labelledby="newsletter-heading"
-          className="grid scroll-mt-20 grid-cols-1 items-center gap-8 border-b border-ink-700 py-10 md:grid-cols-2"
+          className="grid scroll-mt-20 grid-cols-1 max-md:scroll-mt-32 items-center gap-8 border-b border-ink-700 py-10 md:grid-cols-2"
         >
           <div>
             <Link

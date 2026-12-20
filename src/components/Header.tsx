@@ -11,7 +11,7 @@ interface HeaderProps {
 export function Header({ categories }: HeaderProps) {
   return (
     <>
-      <header className="bg-[#faf9f6]">
+      <header className="bg-[#faf9f6] max-md:hidden">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Utility strip */}
           <div className="flex items-center justify-between gap-3 border-b border-stone-300 py-2 text-xs">

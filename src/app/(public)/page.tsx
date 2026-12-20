@@ -13,6 +13,7 @@ import { LatestList } from "@/components/home/LatestList";
 import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
 import { VideoRow } from "@/components/home/VideoRow";
+import { MobileTopNews } from "@/components/home/MobileTopNews";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -31,10 +32,20 @@ export default async function HomePage() {
       }))
   );
 
+  // Phones: one list of the top stories (each once), newest picks first.
+  const seen = new Set<string>();
+  const topNews = [...featured, ...secondary, ...latest].filter((article) => {
+    if (seen.has(article.id)) return false;
+    seen.add(article.id);
+    return true;
+  });
+
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <div className="space-y-10 sm:space-y-16">
+      <MobileTopNews articles={topNews} />
+
       {/* Two Featured stories (rotating) + six cards under them, latest list beside */}
-      <section aria-label="Top stories" className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <section aria-label="Top stories" className="hidden grid-cols-1 gap-8 md:grid lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           <FeaturedCarousel articles={featured} />
           {secondary.length > 0 && (

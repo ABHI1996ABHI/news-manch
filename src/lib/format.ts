@@ -87,3 +87,17 @@ export function formatTimeAgo(isoString: string, now: number): string | null {
   const days = Math.floor(hours / 24);
   return days <= 7 ? `${days}d ago` : null;
 }
+
+/**
+ * "Dec 20, 2026, 06:23 pm IST" — India time, computed from UTC so it is the
+ * same on the server and in the browser (no hydration mismatch).
+ */
+export function formatIstDateTime(isoString: string): string {
+  const ist = new Date(new Date(isoString).getTime() + 330 * 60 * 1000);
+  const month = MONTHS_SHORT[ist.getUTCMonth()];
+  const hours24 = ist.getUTCHours();
+  const hours12 = String(hours24 % 12 || 12).padStart(2, "0");
+  const minutes = String(ist.getUTCMinutes()).padStart(2, "0");
+  const period = hours24 >= 12 ? "pm" : "am";
+  return `${month} ${ist.getUTCDate()}, ${ist.getUTCFullYear()}, ${hours12}:${minutes} ${period} IST`;
+}

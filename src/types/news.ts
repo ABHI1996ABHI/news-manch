@@ -82,9 +82,9 @@ export interface Article {
   /** Epoch ms when the story goes public (future = scheduled). */
   publishAtMs?: number;
   updatedAt?: string;
-  /** Optional search/social overrides (fallback: title / excerpt). */
   /** "In short" summary under the headline (about 100 words, editor-written). */
   summary?: string;
+  /** Optional search/social overrides (fallback: title / excerpt). */
   seoTitle?: string;
   seoDescription?: string;
   /** Search keywords (meta keywords + structured data). */
