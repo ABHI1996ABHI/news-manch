@@ -33,14 +33,45 @@ const RECHECK_AFTER_MS = 5_000;
 let known: { sets: Record<Kind, Set<string>>; at: number } | null = null;
 let inflight: Promise<boolean> | null = null;
 
+/**
+ * Where to read the list: the app itself inside its container first (the
+ * public address may not be reachable from the server), then the request's
+ * own origin (local `next dev` / `next start`).
+ */
+function listUrls(origin: string): string[] {
+  const urls = [];
+  if (process.env.PORT) urls.push(`http://127.0.0.1:${process.env.PORT}/api/known-pages`);
+  urls.push(new URL("/api/known-pages", origin).toString());
+  return urls;
+}
+
+let lastWarnAt = 0;
+function warnOnce(message: string) {
+  if (Date.now() - lastWarnAt < 60_000) return;
+  lastWarnAt = Date.now();
+  console.warn(`[proxy] page list: ${message}`);
+}
+
+async function fetchList(origin: string): Promise<Response | null> {
+  const errors: string[] = [];
+  for (const url of listUrls(origin)) {
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+      if (res.ok) return res;
+      errors.push(`${new URL(url).host} ${res.status}`);
+    } catch (error) {
+      errors.push(`${new URL(url).host} ${(error as Error).message}`);
+    }
+  }
+  warnOnce(`couldn't load (${errors.join("; ")}); letting pages decide`);
+  return null;
+}
+
 function refresh(origin: string): Promise<boolean> {
   inflight ??= (async () => {
     try {
-      const res = await fetch(new URL("/api/known-pages", origin), {
-        cache: "no-store",
-        signal: AbortSignal.timeout(4000),
-      });
-      if (!res.ok) return false;
+      const res = await fetchList(origin);
+      if (!res) return false;
       const data = (await res.json()) as Partial<Record<Kind, unknown>>;
       const sets = {} as Record<Kind, Set<string>>;
       for (const kind of ["articles", "authors", "categories"] as const) {
@@ -50,10 +81,14 @@ function refresh(origin: string): Promise<boolean> {
       }
       // An empty story list means something is off (e.g. the database is
       // unreachable): don't judge pages by it.
-      if (sets.articles.size === 0 || sets.categories.size === 0) return false;
+      if (sets.articles.size === 0 || sets.categories.size === 0) {
+        warnOnce("empty list; letting pages decide");
+        return false;
+      }
       known = { sets, at: Date.now() };
       return true;
-    } catch {
+    } catch (error) {
+      warnOnce(`bad response (${(error as Error).message}); letting pages decide`);
       return false;
     } finally {
       inflight = null;
@@ -62,17 +97,19 @@ function refresh(origin: string): Promise<boolean> {
   return inflight;
 }
 
-/** False only when we're sure the page doesn't exist; any doubt → true. */
-async function pageExists(kind: Kind, slug: string, origin: string): Promise<boolean> {
+type Check = "found" | "missing" | "unchecked";
+
+/** "missing" only when we're sure the page doesn't exist; any doubt → "unchecked". */
+async function checkPage(kind: Kind, slug: string, origin: string): Promise<Check> {
   if (!known || Date.now() - known.at > LIST_TTL_MS) await refresh(origin);
-  if (!known) return true;
-  if (known.sets[kind].has(slug)) return true;
+  if (!known) return "unchecked";
+  if (known.sets[kind].has(slug)) return "found";
   // Maybe just published: look again with a fresh list before saying 404.
   if (Date.now() - known.at > RECHECK_AFTER_MS) {
-    if (!(await refresh(origin))) return true;
-    if (known.sets[kind].has(slug)) return true;
+    if (!(await refresh(origin))) return "unchecked";
+    if (known.sets[kind].has(slug)) return "found";
   }
-  return false;
+  return "missing";
 }
 
 /**
@@ -83,15 +120,21 @@ function notFound(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = "/__page-not-found";
   url.search = "";
-  return NextResponse.rewrite(url);
+  return withCheck(NextResponse.rewrite(url), "missing");
+}
+
+/** What the check decided, for debugging with curl -I. */
+function withCheck(res: NextResponse, check: Check) {
+  res.headers.set("x-page-check", check);
+  return res;
 }
 
 export async function proxy(request: NextRequest) {
   const parts = request.nextUrl.pathname.split("/").filter(Boolean);
 
   if (parts.length === 2 && KINDS[parts[0]]) {
-    const exists = await pageExists(KINDS[parts[0]], norm(parts[1]), request.nextUrl.origin);
-    return exists ? NextResponse.next() : notFound(request);
+    const check = await checkPage(KINDS[parts[0]], norm(parts[1]), request.nextUrl.origin);
+    return check === "missing" ? notFound(request) : withCheck(NextResponse.next(), check);
   }
 
   if (parts.length !== 1) return NextResponse.next();
