@@ -41,7 +41,6 @@ import {
   publishTimeMs,
   toLocalInputValue,
 } from "@/lib/article-schedule";
-import { SUMMARY_MAX_WORDS, SUMMARY_TARGET_WORDS, summaryWordCount } from "@/lib/summary";
 
 const SEO_TITLE_LIMIT = 60;
 const SEO_DESCRIPTION_LIMIT = 160;
@@ -83,7 +82,6 @@ export function ArticleEditorForm({
   );
   const [subtitle, setSubtitle] = useState(existingArticle?.subtitle ?? "");
   const [excerpt, setExcerpt] = useState(existingArticle?.excerpt ?? "");
-  const [summary, setSummary] = useState(existingArticle?.summary ?? "");
   const [contentHtml, setContentHtml] = useState(initialBodyHtml);
   const [category, setCategory] = useState<CategorySlug>(
     existingArticle?.category ?? "entertainment"
@@ -220,7 +218,6 @@ export function ArticleEditorForm({
       title: title.trim(),
       subtitle: subtitle.trim(),
       excerpt: excerpt.trim(),
-      summary: summary.trim(),
       contentHtml,
       category,
       authorId: isManagedAuthor ? authorId : undefined,
@@ -288,13 +285,6 @@ export function ArticleEditorForm({
         {subtitle.trim() ||
           "Your deck subtitle summarizes the core stakes of the story."}
       </p>
-
-      {summary.trim() && (
-        <div className="mt-4 border-l-4 border-brand-500 bg-stone-50 px-4 py-3">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-brand-700">In short</p>
-          <p className="mt-1 text-sm leading-relaxed text-stone-800">{summary.trim()}</p>
-        </div>
-      )}
 
       <div className="mt-4 flex items-center gap-3 border-b border-stone-200 pb-4 text-xs text-stone-500">
         <span className="font-bold text-stone-900">
@@ -521,31 +511,6 @@ export function ArticleEditorForm({
                   className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm text-stone-800 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
               </div>
-            </div>
-
-            {/* In-short summary (shown under the headline on the story page) */}
-            <div>
-              <div className="flex items-baseline justify-between gap-3">
-                <label
-                  htmlFor="story-summary"
-                  className="block text-xs font-bold uppercase tracking-wider text-stone-600"
-                >
-                  Summary <span className="font-normal normal-case tracking-normal text-stone-400">(about {SUMMARY_TARGET_WORDS} words, shown under the headline)</span>
-                </label>
-                <WordCount value={summary} />
-              </div>
-              <textarea
-                id="story-summary"
-                rows={5}
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                aria-describedby="story-summary-hint"
-                placeholder="The story in short: what happened, who it affects, and what happens next."
-                className="mt-1.5 w-full rounded-xs border border-stone-300 px-3.5 py-2 text-sm leading-relaxed text-stone-800 placeholder-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-              />
-              <p id="story-summary-hint" className="mt-1 text-xs text-stone-500">
-                Plain text. Leave empty to show no summary box. Anything past {SUMMARY_MAX_WORDS} words is cut when you save.
-              </p>
             </div>
 
             {/* Rich Text WYSIWYG */}
@@ -1076,17 +1041,6 @@ export function ArticleEditorForm({
         </div>
       )}
     </div>
-  );
-}
-
-function WordCount({ value }: { value: string }) {
-  const n = summaryWordCount(value);
-  const tone =
-    n > SUMMARY_MAX_WORDS ? "text-red-600" : n > SUMMARY_TARGET_WORDS * 1.2 ? "text-amber-600" : n >= SUMMARY_TARGET_WORDS * 0.6 ? "text-emerald-700" : "text-stone-400";
-  return (
-    <span className={`shrink-0 font-mono text-[10px] ${tone}`} aria-live="polite">
-      {n}/{SUMMARY_TARGET_WORDS} words
-    </span>
   );
 }
 

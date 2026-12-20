@@ -82,8 +82,6 @@ export interface Article {
   /** Epoch ms when the story goes public (future = scheduled). */
   publishAtMs?: number;
   updatedAt?: string;
-  /** "In short" summary under the headline (about 100 words, editor-written). */
-  summary?: string;
   /** Optional search/social overrides (fallback: title / excerpt). */
   seoTitle?: string;
   seoDescription?: string;
@@ -118,7 +116,6 @@ export interface ArticleInput {
   status: ArticleStatus;
   /** ISO time to publish at; empty = now (or keep existing). */
   publishAt?: string;
-  summary?: string;
   seoTitle?: string;
   seoDescription?: string;
   seoKeywords?: string[];

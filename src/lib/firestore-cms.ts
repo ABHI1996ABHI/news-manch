@@ -30,7 +30,6 @@ import {
 import { featuredToClear, publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput, AuthorProfile, NavigationSettings } from "@/types/news";
 import { NAVIGATION_DOC, cleanNavigation } from "@/lib/navigation";
-import { cleanSummary } from "@/lib/summary";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
 const ARTICLES_COLLECTION = "articles";
@@ -118,8 +117,6 @@ function createArticlePayload(
   if (input.pullQuote?.trim()) {
     record.pullQuote = input.pullQuote.trim();
   }
-  const summary = cleanSummary(input.summary);
-  if (summary) record.summary = summary;
   if (input.seoTitle?.trim()) {
     record.seoTitle = input.seoTitle.trim().slice(0, 120);
   }
@@ -406,7 +403,6 @@ export function articleToInput(article: Article): ArticleInput {
     status: article.status ?? "published",
     seoTitle: article.seoTitle,
     seoDescription: article.seoDescription,
-    summary: article.summary,
     seoKeywords: article.seoKeywords,
     hashtags: article.hashtags,
     readingTimeMinutes: article.readingTimeMinutes,
