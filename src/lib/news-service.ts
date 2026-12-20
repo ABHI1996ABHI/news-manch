@@ -222,6 +222,28 @@ async function loadAuthorProfiles(): Promise<AuthorProfile[]> {
 }
 
 /**
+ * Every story, author and section address that currently has a page, for
+ * the proxy's "is this a 404?" check. Same cached data as the pages, so the
+ * two always agree. Only public, published data (the sitemap lists it too).
+ */
+export async function getKnownPageSlugs(): Promise<{
+  articles: string[];
+  authors: string[];
+  categories: string[];
+}> {
+  const [profiles, articles, categories] = await Promise.all([
+    loadAuthorProfiles(),
+    loadPublishedArticles(),
+    getCategories(),
+  ]);
+  return {
+    articles: articles.map((a) => a.slug),
+    authors: [...new Set([...profiles.map((p) => p.slug), ...articles.map((a) => a.author.id)])],
+    categories: categories.map((c) => c.slug),
+  };
+}
+
+/**
  * Author page data: the managed profile if one exists, otherwise built
  * from their most recent live byline. Undefined if neither exists.
  */
