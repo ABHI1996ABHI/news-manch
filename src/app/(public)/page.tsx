@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   getArticlesByCategory,
   getCategories,
+  getGalleries,
   getHomepage,
 } from "@/lib/news-service";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -14,13 +15,14 @@ import { DigestList } from "@/components/home/DigestList";
 import { OpinionBox } from "@/components/home/OpinionBox";
 import { VideoRow } from "@/components/home/VideoRow";
 import { MobileTopNews } from "@/components/home/MobileTopNews";
+import { GalleryStrip } from "@/components/home/GalleryStrip";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
 export default async function HomePage() {
-  const [home, categories] = await Promise.all([getHomepage(), getCategories()]);
+  const [home, categories, galleries] = await Promise.all([getHomepage(), getCategories(), getGalleries(4)]);
   const { featured, secondary, latest, videos, focus, digest, opinion } = home;
   const hasOpinion = opinion.length > 0;
 
@@ -88,6 +90,8 @@ export default async function HomePage() {
       )}
 
       <VideoRow articles={videos} />
+
+      <GalleryStrip galleries={galleries} />
 
       {/* News digest + (when Opinion is in the top column) Latest News.
           Phones don't show the top columns, so they get the Opinion box here

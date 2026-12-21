@@ -22,6 +22,11 @@ rules_version = '2';
 //   - Public writer profiles (name, role, bio, photo, social links).
 //   - Readable by everyone; written only by Newsroom Admins, validated.
 //
+// Collection: galleries/{galleryId}
+//   - Photo galleries / catalogues (Admin › Galleries, /gallery/{slug}).
+//   - Same access as articles: public reads only live ones; team members
+//     write drafts; owners and editors publish and delete. Validated.
+//
 // Document: settings/navigation
 //   - Menu order/placement set on the admin Navigation page. Public read;
 //     owners and editors (two-step session) write; slugs validated.
@@ -158,6 +163,35 @@ service cloud.firestore {
         data.get('summary', '') is string;
     }
 
+    // Photos are a list of {url, caption, credit}; rules can't loop over a
+    // list, so the site also drops any photo whose address isn't https or a
+    // site path before showing it (cleanPhotos in src/lib/galleries.ts).
+    // Keep limits in sync with GALLERY_LIMITS there.
+    function isValidGallery(data, galleryId) {
+      return data.keys().hasOnly([
+          'id', 'slug', 'title', 'description', 'category', 'photos', 'status',
+          'publishedAt', 'publishAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'slug', 'title', 'description', 'photos', 'status',
+          'publishedAt', 'publishAtMs'
+        ]) &&
+        data.id == galleryId &&
+        data.slug is string && data.slug.size() <= 200 &&
+        data.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$') &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
+        data.description is string && data.description.size() <= 5000 &&
+        data.photos is list && data.photos.size() <= 100 &&
+        (data.status == 'draft' || (data.status == 'published' && data.photos.size() > 0)) &&
+        data.publishAtMs is number &&
+        data.publishedAt is string &&
+        data.get('category', 'culture') in [
+          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
+          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
+          'culture', 'sports', 'opinion'
+        ];
+    }
+
     function isValidProfileLink(social, key) {
       return !(key in social) || (
         social[key] is string &&
@@ -214,6 +248,25 @@ service cloud.firestore {
       allow update: if isNewsroomAdmin() &&
         isValidArticle(request.resource.data) &&
         request.resource.data.id == resource.data.id &&
+        ((resource.data.status == 'draft' && request.resource.data.status == 'draft') ||
+          hasPublishRole());
+
+      allow delete: if canPublish();
+    }
+
+    match /galleries/{galleryId} {
+      allow read: if isNewsroomAdmin() || (
+        resource.data.status == 'published' &&
+        resource.data.publishAtMs <= request.time.toMillis()
+      );
+
+      allow create: if isNewsroomAdmin() &&
+        isValidGallery(request.resource.data, galleryId) &&
+        (request.resource.data.status == 'draft' || hasPublishRole());
+
+      // Writers may only edit drafts and keep them drafts.
+      allow update: if isNewsroomAdmin() &&
+        isValidGallery(request.resource.data, galleryId) &&
         ((resource.data.status == 'draft' && request.resource.data.status == 'draft') ||
           hasPublishRole());
 

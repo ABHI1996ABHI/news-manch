@@ -104,7 +104,36 @@ const cases=[
  ["opinion category accepted","ALLOW",{auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"opinion"}}}}],
  ["public cannot read challenges","DENY",{path:`${base}/webauthnChallenges/abc`,method:"get",resource:{data:{}}}],
 ];
+const galDoc=`${base}/galleries/g1`;
+const gal=(status,extra={})=>({id:"g1",slug:"diwali-2026",title:"Diwali 2026",description:"Lights across India.",category:"culture",photos:status==="published"||extra.photos?[{url:"https://x.test/a.webp",caption:"Diyas",credit:"Photo: Staff"}]:[],status,publishedAt:"Dec 21 2026",publishAtMs:Date.now()-3600e3,createdAt:"x",updatedAt:"x",...extra});
+const galCases=[
+ ["gallery: public reads a live one","ALLOW",{path:galDoc,method:"get",resource:{data:gal("published")}}],
+ ["gallery: public can't read a draft","DENY",{path:galDoc,method:"get",resource:{data:gal("draft")}}],
+ ["gallery: public can't read before its time","DENY",{path:galDoc,method:"get",resource:{data:gal("published",{publishAtMs:Date.now()+86400e3})}}],
+ ["gallery: team reads a draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"get",resource:{data:gal("draft")}}],
+ ["gallery: editor publishes","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("published")}}}],
+ ["gallery: owner updates live one","ALLOW",{auth:tok(ADMIN,true,"passkey"),path:galDoc,method:"update",resource:{data:gal("published")},request:{resource:{data:gal("published")}}}],
+ ["gallery: writer saves a draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft")}}}],
+ ["gallery: writer edits a draft","ALLOW",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"update",resource:{data:gal("draft")},request:{resource:{data:gal("draft",{photos:[{url:"https://x.test/b.webp",caption:""}]})}}}],
+ ["gallery: writer can't publish","DENY",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"update",resource:{data:gal("draft")},request:{resource:{data:gal("published")}}}],
+ ["gallery: writer can't edit a live one","DENY",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"update",resource:{data:gal("published")},request:{resource:{data:gal("draft")}}}],
+ ["gallery: writer can't delete","DENY",{role:"writer",auth:tok(ADMIN,true),path:galDoc,method:"delete",resource:{data:gal("draft")}}],
+ ["gallery: editor deletes","ALLOW",{role:"editor",auth:tok(ADMIN,true),path:galDoc,method:"delete",resource:{data:gal("published")}}],
+ ["gallery: needs two-step sign-in","DENY",{auth:tok(ADMIN,true,"google"),path:galDoc,method:"create",request:{resource:{data:gal("draft")}}}],
+ ["gallery: non-team can't write","DENY",{auth:tok("x@example.test",true),path:galDoc,method:"create",request:{resource:{data:gal("draft")}}}],
+ ["gallery: signed-out can't write","DENY",{path:galDoc,method:"create",request:{resource:{data:gal("draft")}}}],
+ ["gallery: can't publish with no photos","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("published",{photos:[]})}}}],
+ ["gallery: id must match the document","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{id:"other"})}}}],
+ ["gallery: unknown field rejected","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{html:"<script>"})}}}],
+ ["gallery: bad address rejected","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{slug:"../admin"})}}}],
+ ["gallery: bad section rejected","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{category:"spam"})}}}],
+ ["gallery: no section is fine","ALLOW",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:(g=>{delete g.category;return g})(gal("draft"))}}}],
+ ["gallery: too many photos rejected","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("published",{photos:Array(101).fill({url:"https://x.test/a.webp",caption:""})})}}}],
+ ["gallery: publish date must be text","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{publishedAt:42})}}}],
+ ["gallery: publish time must be a number","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{publishAtMs:"now"})}}}],
+];
 cases.push(...navCases);
+cases.push(...galCases);
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();
  const body={source:{files:[{name:"firestore.rules",content:fs.readFileSync(rulesFile,"utf8")}]},
   testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:mocks(c.role)}))}};

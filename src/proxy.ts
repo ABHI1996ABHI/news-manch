@@ -8,7 +8,7 @@ import wpUploads from "@/data/wp-uploads.json";
  * 1. Old WordPress story addresses (theunfilteredmanch.com/<post-slug>/) move
  *    permanently (308) to /article/<slug>, so search rankings and links
  *    already shared on social media carry over to the new site.
- * 2. Unknown /article/, /author/ and /category/ addresses get a real 404.
+ * 2. Unknown /article/, /author/, /category/ and /gallery/ addresses get a real 404.
  *    (With Cache Components the page shell is sent before the page can call
  *    notFound(), which would leave a 200 status.)
  * 3. Old uploaded files (/wp-content/uploads/YYYY/MM/name) move to the same
@@ -29,8 +29,8 @@ function decode(value: string): string {
 
 const norm = (value: string) => decode(value).normalize("NFC");
 
-type Kind = "articles" | "authors" | "categories";
-const KINDS: Record<string, Kind> = { article: "articles", author: "authors", category: "categories" };
+type Kind = "articles" | "authors" | "categories" | "galleries";
+const KINDS: Record<string, Kind> = { article: "articles", author: "authors", category: "categories", gallery: "galleries" };
 
 /** Reuse the list for a while; re-check before calling anything missing. */
 const LIST_TTL_MS = 5 * 60_000;
@@ -80,7 +80,7 @@ function refresh(origin: string): Promise<boolean> {
       if (!res) return false;
       const data = (await res.json()) as Partial<Record<Kind, unknown>>;
       const sets = {} as Record<Kind, Set<string>>;
-      for (const kind of ["articles", "authors", "categories"] as const) {
+      for (const kind of ["articles", "authors", "categories", "galleries"] as const) {
         const list = data[kind];
         if (!Array.isArray(list)) return false;
         sets[kind] = new Set(list.filter((x): x is string => typeof x === "string").map(norm));

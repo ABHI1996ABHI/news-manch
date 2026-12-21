@@ -71,6 +71,7 @@ export function Footer({ categories }: FooterProps) {
           <nav aria-label="About the site">
             <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2">
               {[
+                { href: "/gallery", label: "Photo Galleries" },
                 { href: "/about", label: "About Us" },
                 { href: "/contact", label: "Contact" },
                 { href: "/editorial-policy", label: "Editorial Policy" },

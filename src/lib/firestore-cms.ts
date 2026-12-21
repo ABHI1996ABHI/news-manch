@@ -28,7 +28,8 @@ import {
   profileToByline,
 } from "@/lib/authors";
 import { featuredToClear, publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
-import { Article, ArticleInput, AuthorProfile, NavigationSettings } from "@/types/news";
+import { Article, ArticleInput, AuthorProfile, Gallery, GalleryInput, NavigationSettings } from "@/types/news";
+import { buildGalleryRecord, galleryInputError, sortGalleriesNewest } from "@/lib/galleries";
 import { NAVIGATION_DOC, cleanNavigation } from "@/lib/navigation";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
@@ -562,5 +563,74 @@ export async function saveNavigationSettings(nav: NavigationSettings): Promise<v
     updatedAt: serverTimestamp(),
     updatedBy: (getFirebaseAuth()?.currentUser?.email ?? "").slice(0, 200),
   });
+  await triggerPublicRevalidation();
+}
+
+// ---------------------------------------------------------------------------
+// Photo galleries (Firestore galleries/{id}) — managed in Admin › Galleries.
+// Same permissions as stories: writers save drafts, editors/owners publish
+// and delete (enforced by firestore.rules).
+// ---------------------------------------------------------------------------
+
+const GALLERIES_COLLECTION = "galleries";
+
+async function localGalleryCall<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    cache: "no-store",
+    ...init,
+    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(payload.error || "Request failed");
+  return payload as T;
+}
+
+export async function fetchCmsGalleries(): Promise<Gallery[]> {
+  if (!isFirebaseConfigured) {
+    const { galleries } = await localGalleryCall<{ galleries: Gallery[] }>("/api/admin/local-galleries");
+    return sortGalleriesNewest(galleries);
+  }
+  const snap = await getDocs(collection(requireDb(), GALLERIES_COLLECTION));
+  return sortGalleriesNewest(snap.docs.map((d) => ({ ...(d.data() as Gallery), id: d.id })));
+}
+
+export async function fetchCmsGallery(id: string): Promise<Gallery | null> {
+  if (!isFirebaseConfigured) return (await fetchCmsGalleries()).find((g) => g.id === id) ?? null;
+  const snap = await getDoc(doc(requireDb(), GALLERIES_COLLECTION, id));
+  return snap.exists() ? { ...(snap.data() as Gallery), id: snap.id } : null;
+}
+
+/** Creates (no id) or updates a gallery and refreshes the public site. */
+export async function saveCmsGallery(input: GalleryInput, id?: string): Promise<Gallery> {
+  const problem = galleryInputError(input);
+  if (problem) throw new Error(problem);
+
+  if (!isFirebaseConfigured) {
+    const { gallery } = await localGalleryCall<{ gallery: Gallery }>(
+      id ? `/api/admin/local-galleries/${encodeURIComponent(id)}` : "/api/admin/local-galleries",
+      { method: id ? "PUT" : "POST", body: JSON.stringify(input) }
+    );
+    return gallery;
+  }
+
+  const db = requireDb();
+  const all = await fetchCmsGalleries();
+  const existing = id ? all.find((g) => g.id === id) : undefined;
+  if (id && !existing) throw new Error("This gallery no longer exists.");
+  if (all.some((g) => g.slug === input.slug && g.id !== id)) {
+    throw new Error(`Another gallery already uses the address "${input.slug}".`);
+  }
+  const record = buildGalleryRecord(input, existing);
+  await setDoc(doc(db, GALLERIES_COLLECTION, record.id), record);
+  await triggerPublicRevalidation();
+  return record;
+}
+
+export async function deleteCmsGallery(id: string): Promise<void> {
+  if (!isFirebaseConfigured) {
+    await localGalleryCall(`/api/admin/local-galleries/${encodeURIComponent(id)}`, { method: "DELETE" });
+    return;
+  }
+  await deleteDoc(doc(requireDb(), GALLERIES_COLLECTION, id));
   await triggerPublicRevalidation();
 }

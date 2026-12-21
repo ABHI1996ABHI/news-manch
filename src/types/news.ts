@@ -139,3 +139,40 @@ export interface BreakingNewsItem {
   articleSlug: string;
   publishedAt: string;
 }
+
+/** One picture in a photo gallery. */
+export interface GalleryPhoto {
+  url: string;
+  caption: string;
+  /** Photographer / source, e.g. "Photo: PTI". */
+  credit?: string;
+}
+
+/**
+ * A photo gallery or catalogue (Firestore galleries/{id}), managed in
+ * Admin › Galleries and shown at /gallery/{slug}. The first photo is the cover.
+ */
+export interface Gallery {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  /** Optional section it belongs to. */
+  category?: CategorySlug;
+  photos: GalleryPhoto[];
+  status: ArticleStatus;
+  publishedAt: string;
+  /** Epoch ms when it went public (rules hide it before then). */
+  publishAtMs: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface GalleryInput {
+  slug: string;
+  title: string;
+  description: string;
+  category?: CategorySlug | "";
+  photos: GalleryPhoto[];
+  status: ArticleStatus;
+}

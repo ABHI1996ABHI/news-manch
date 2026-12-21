@@ -3,7 +3,8 @@ import { collection, doc, getDoc, getDocs, query, where } from "firebase/firesto
 import { ARTICLES, CATEGORIES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import { MAX_FEATURED, isLive } from "@/lib/article-schedule";
-import { readLocalArticles } from "@/lib/local-store";
+import { readLocalArticles, readLocalGalleries } from "@/lib/local-store";
+import { cleanPhotos, isLiveGallery, sortGalleriesNewest } from "@/lib/galleries";
 import { bylineToProfile } from "@/lib/authors";
 import { hasVideo } from "@/lib/sanitize-html";
 import { NAVIGATION_DOC, applyNavigation, cleanNavigation } from "@/lib/navigation";
@@ -13,6 +14,7 @@ import {
   BreakingNewsItem,
   Category,
   CategorySlug,
+  Gallery,
   NavigationSettings,
 } from "@/types/news";
 
@@ -221,6 +223,47 @@ async function loadAuthorProfiles(): Promise<AuthorProfile[]> {
   }
 }
 
+/** Live photo galleries, newest first (same cache and refresh as stories). */
+async function loadPublishedGalleries(): Promise<Gallery[]> {
+  "use cache";
+  cacheTag("news");
+  let list: Gallery[] = [];
+  if (isFirebaseConfigured) {
+    try {
+      const db = getFirebaseDb();
+      if (!db) return [];
+      // Must match the public read rule (published and already live).
+      const snap = await getDocs(
+        query(
+          collection(db, "galleries"),
+          where("status", "==", "published"),
+          where("publishAtMs", "<=", Date.now() - 60_000)
+        )
+      );
+      list = snap.docs.map((d) => ({ ...(d.data() as Gallery), id: d.id }));
+    } catch (error) {
+      console.error("[news-service] Loading galleries failed:", error);
+      return [];
+    }
+  } else {
+    const now = Date.now();
+    list = (await readLocalGalleries()).filter((g) => isLiveGallery(g, now));
+  }
+  // Only safe image addresses reach the page, whatever is stored.
+  return sortGalleriesNewest(
+    list.map((g) => ({ ...g, photos: cleanPhotos(g.photos) })).filter((g) => g.photos.length > 0)
+  );
+}
+
+export async function getGalleries(limit?: number): Promise<Gallery[]> {
+  const list = await loadPublishedGalleries();
+  return limit ? list.slice(0, limit) : list;
+}
+
+export async function getGalleryBySlug(slug: string): Promise<Gallery | undefined> {
+  return (await loadPublishedGalleries()).find((g) => g.slug === slug);
+}
+
 /**
  * Every story, author and section address that currently has a page, for
  * the proxy's "is this a 404?" check. Same cached data as the pages, so the
@@ -230,13 +273,16 @@ export async function getKnownPageSlugs(): Promise<{
   articles: string[];
   authors: string[];
   categories: string[];
+  galleries: string[];
 }> {
-  const [profiles, articles, categories] = await Promise.all([
+  const [profiles, articles, categories, galleries] = await Promise.all([
     loadAuthorProfiles(),
     loadPublishedArticles(),
     getCategories(),
+    loadPublishedGalleries(),
   ]);
   return {
+    galleries: galleries.map((g) => g.slug),
     articles: articles.map((a) => a.slug),
     authors: [...new Set([...profiles.map((p) => p.slug), ...articles.map((a) => a.author.id)])],
     categories: categories.map((c) => c.slug),

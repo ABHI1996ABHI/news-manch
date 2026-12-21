@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
-import { getAllArticles, getCategories } from "@/lib/news-service";
+import { getAllArticles, getCategories, getGalleries } from "@/lib/news-service";
+import { galleryPath } from "@/lib/galleries";
 import { absoluteUrl, articlePath } from "@/lib/seo";
 
 /** Every live story, section and author page. Refreshes with the news cache. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, categories] = await Promise.all([getAllArticles(), getCategories()]);
+  const [articles, categories, galleries] = await Promise.all([getAllArticles(), getCategories(), getGalleries()]);
   const newest = articles[0]?.updatedAt || articles[0]?.publishedAt;
 
   const latestBy = new Map<string, string>();
@@ -39,6 +40,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
       images: article.imageUrl && !article.imageUrl.endsWith(".svg") ? [absoluteUrl(article.imageUrl)] : undefined,
+    })),
+    ...(galleries.length > 0
+      ? [
+          {
+            url: absoluteUrl("/gallery"),
+            lastModified: galleries[0].updatedAt || galleries[0].publishedAt,
+            changeFrequency: "daily" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
+    ...galleries.map((gallery) => ({
+      url: absoluteUrl(galleryPath(gallery)),
+      lastModified: gallery.updatedAt || gallery.publishedAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+      images: gallery.photos.filter((p) => !p.url.endsWith(".svg")).slice(0, 100).map((p) => absoluteUrl(p.url)),
     })),
     ...[...authors].map(([id, changed]) => ({
       url: absoluteUrl(`/author/${encodeURIComponent(id)}`),

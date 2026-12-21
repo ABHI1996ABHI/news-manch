@@ -10,7 +10,7 @@ import {
 } from "@/lib/sanitize-html";
 import { authorInitials } from "@/lib/authors";
 import { resolvePublishTime } from "@/lib/article-schedule";
-import { Article, ArticleInput } from "@/types/news";
+import { Article, ArticleInput, Gallery } from "@/types/news";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
 const nonEmpty = (list: string[]) => (list.length ? list : undefined);
@@ -108,4 +108,24 @@ export function buildArticleRecord(
     seoKeywords: nonEmpty(parseKeywords(input.seoKeywords)),
     hashtags: nonEmpty(parseHashtags(input.hashtags)),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Photo galleries (local preview only; deployed sites use Firestore).
+// ---------------------------------------------------------------------------
+
+const GALLERY_FILE = path.join(DATA_DIR, "local-preview-galleries.json");
+
+export async function readLocalGalleries(): Promise<Gallery[]> {
+  try {
+    const parsed = JSON.parse(await readFile(GALLERY_FILE, "utf8"));
+    return Array.isArray(parsed) ? (parsed as Gallery[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function writeLocalGalleries(galleries: Gallery[]): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(GALLERY_FILE, JSON.stringify(galleries, null, 2), "utf8");
 }
