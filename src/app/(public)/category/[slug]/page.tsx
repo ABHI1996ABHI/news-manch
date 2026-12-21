@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -7,7 +6,6 @@ import {
   getCategories,
   getCategoryBySlug,
 } from "@/lib/news-service";
-import { formatShortDate } from "@/lib/format";
 import { ArticleCard } from "@/components/ArticleCard";
 import { siteConfig } from "@/config/site";
 import { PUBLISHER_ID, absoluteUrl, breadcrumbJsonLd, jsonLdHtml } from "@/lib/seo";
@@ -62,7 +60,6 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   }
 
   const articles = await getArticlesByCategory(category.slug);
-  const [featuredArticle, ...otherArticles] = articles;
   const sectionUrl = absoluteUrl(`/category/${category.slug}`);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -138,67 +135,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         </section>
       )}
 
-      {/* Category Lead Feature */}
-      {featuredArticle && (
-        <section aria-label={`Featured ${category.name} story`} className="py-8 border-b border-stone-300">
-          <article className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-center">
-            <Link
-              href={`/article/${featuredArticle.slug}`}
-              className="group lg:col-span-7 relative aspect-16/9 w-full overflow-hidden rounded-xs border border-stone-200 bg-stone-900"
-            >
-              <Image
-                src={featuredArticle.imageUrl}
-                alt={featuredArticle.imageCaption}
-                fill
-                priority
-                unoptimized={featuredArticle.imageUrl.endsWith(".svg")}
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-              />
-            </Link>
-
-            <div className="lg:col-span-5">
-              <span className="inline-block rounded-xs border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-600 bg-brand-50 border-brand-200">
-                Section Lead
-              </span>
-
-              <h2 className="mt-3 font-editorial text-2xl sm:text-3xl font-bold leading-tight text-stone-950">
-                <Link
-                  href={`/article/${featuredArticle.slug}`}
-                  className="hover:text-stone-700 transition-colors"
-                >
-                  {featuredArticle.title}
-                </Link>
-              </h2>
-
-              <p className="mt-3 text-base leading-relaxed text-stone-600">
-                {featuredArticle.subtitle}
-              </p>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-stone-500">
-                <span className="font-semibold text-stone-800">
-                  By {featuredArticle.author.name}
-                </span>
-                <span>•</span>
-                <time dateTime={featuredArticle.publishedAt}>
-                  {formatShortDate(featuredArticle.publishedAt)}
-                </time>
-                <span>•</span>
-                <span>{featuredArticle.readingTimeMinutes} min read</span>
-              </div>
-            </div>
-          </article>
-        </section>
-      )}
-
-      {/* Remaining Category Articles */}
-      {otherArticles.length > 0 && (
-        <section aria-label={`More in ${category.name}`} className="pt-8">
-          <h2 className="font-editorial text-xl font-bold text-stone-950 mb-6">
-            More in {category.name}
-          </h2>
+      {/* Category Articles */}
+      {articles.length > 0 && (
+        <section aria-label={`${category.name} stories`} className="pt-8">
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {otherArticles.map((article) => (
+            {articles.map((article) => (
               <ArticleCard
                 key={article.id}
                 article={article}
