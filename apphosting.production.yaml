@@ -3,6 +3,9 @@
 
 # Production: one warm instance avoids cold starts for readers.
 runConfig:
+  # 1 GiB: at 512 MiB the warm instance ran out of memory under bursts of
+  # traffic (crawls), restarting and briefly returning 503s.
+  memoryMiB: 1024
   minInstances: 1
   maxInstances: 10
 
