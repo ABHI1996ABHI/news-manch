@@ -27,6 +27,7 @@ export function TopCard({
           alt=""
           fill
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           unoptimized={article.imageUrl.endsWith(".svg")}
           sizes={lead ? "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" : "(max-width: 640px) 100vw, (max-width: 1024px) 33vw, 22vw"}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"

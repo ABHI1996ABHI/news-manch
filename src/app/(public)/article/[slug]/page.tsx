@@ -207,6 +207,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             alt={article.imageCaption}
             fill
             priority
+            fetchPriority="high"
             unoptimized={article.imageUrl.endsWith(".svg")}
             sizes="(max-width: 896px) 100vw, 896px"
             className="object-cover"
@@ -289,7 +290,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <div className="mt-8 flex gap-4 rounded-xs border border-stone-200 bg-white p-5">
           <AuthorAvatar name={article.author.name} photoUrl={article.author.photoUrl} size="md" />
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
               About the Author
             </p>
             <p className="mt-1 text-base font-bold text-stone-900">

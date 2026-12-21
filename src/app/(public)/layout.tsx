@@ -26,6 +26,9 @@ export default async function PublicNewspaperLayout({
 }) {
   return (
     <>
+      {/* Story photos come from Firebase Storage: open the connection early. */}
+      <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
+      <link rel="dns-prefetch" href="https://firebasestorage.googleapis.com" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(siteJsonLd) }} />
       <SiteChrome>{children}</SiteChrome>
     </>

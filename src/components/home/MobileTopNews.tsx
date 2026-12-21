@@ -38,6 +38,10 @@ export function MobileLeadStory({ article }: { article: Article }) {
           alt=""
           fill
           unoptimized={article.imageUrl.endsWith(".svg")}
+          // The biggest thing on a phone's first screen: load it first.
+          // (Same picture as the desktop lead, so desktops don't fetch extra.)
+          loading="eager"
+          fetchPriority="high"
           sizes="(max-width: 768px) 100vw, 1px"
           className="object-cover"
         />

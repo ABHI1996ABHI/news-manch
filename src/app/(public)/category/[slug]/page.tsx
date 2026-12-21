@@ -137,7 +137,11 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
 
       {/* Category Articles */}
       {articles.length > 0 && (
-        <section aria-label={`${category.name} stories`} className="pt-8">
+        <section aria-labelledby="section-stories" className="pt-8">
+          {/* Keeps the heading order (page h1 → h2 → card h3) for screen readers. */}
+          <h2 id="section-stories" className="sr-only">
+            {category.name} stories
+          </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (
               <ArticleCard

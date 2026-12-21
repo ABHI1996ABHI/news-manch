@@ -87,7 +87,10 @@ export default async function GalleriesPage() {
           </Link>
         </section>
       ) : (
-        <section aria-label="All photo galleries" className="pt-8">
+        <section aria-labelledby="all-galleries" className="pt-8">
+          <h2 id="all-galleries" className="sr-only">
+            All photo galleries
+          </h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {galleries.map((gallery, i) => (
               <GalleryCard key={gallery.id} gallery={gallery} priority={i < 3} />
