@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -16,6 +16,8 @@ const linkBase =
   "relative shrink-0 py-[22px] text-sm font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px]";
 const linkIdle = "text-stone-200 hover:text-white after:bg-transparent hover:after:bg-white/40";
 const linkActive = "text-white font-semibold after:bg-brand-500";
+// Measured at the bold (active) weight so a highlighted item still fits.
+const linkMeasure = linkBase.replace("font-medium", "font-semibold");
 
 // Phone section tabs (white strip under the dark bar).
 const tabBase =
@@ -39,7 +41,52 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
   const shown = menuCategories(categories);
   const mainCategories = shown.filter((c) => !c.inMoreMenu);
   const moreCategories = shown.filter((c) => c.inMoreMenu);
-  const moreIsActive = moreCategories.some((c) => pathname === itemHref(c));
+
+  // Desktop menu: show as many sections as fit on one line; the rest move
+  // into "More" (tablets and small laptops would otherwise scroll sideways).
+  const menuBoxRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLAnchorElement>(null);
+  const [fitCount, setFitCount] = useState(mainCategories.length);
+  const mainKey = mainCategories.map((c) => `${c.slug}:${c.name}`).join("|");
+  const moreCount = moreCategories.length;
+
+  useLayoutEffect(() => {
+    const box = menuBoxRef.current;
+    const measure = measureRef.current;
+    const logo = logoRef.current;
+    if (!box || !measure || !logo) return;
+    const compute = () => {
+      const available = box.clientWidth;
+      if (!available) return; // phone layout: the desktop menu is hidden
+      const gap = parseFloat(getComputedStyle(measure).columnGap) || 0;
+      const widths = Array.from(measure.children, (el) => (el as HTMLElement).offsetWidth);
+      const moreWidth = widths.pop() ?? 0;
+      const homeWidth = widths.shift() ?? 0;
+      // On very wide screens the logo sits outside the menu line.
+      const logoWidth = getComputedStyle(logo).position === "absolute" ? 0 : logo.offsetWidth + gap;
+      let used = logoWidth + homeWidth;
+      let count = 0;
+      for (let i = 0; i < widths.length; i++) {
+        const next = used + gap + widths[i];
+        const needsMore = i < widths.length - 1 || moreCount > 0;
+        if (next + (needsMore ? gap + moreWidth : 0) > available) break;
+        used = next;
+        count++;
+      }
+      setFitCount(count);
+    };
+    compute();
+    // Re-check on resize and when the web font finishes loading.
+    const observer = new ResizeObserver(compute);
+    observer.observe(box);
+    observer.observe(measure);
+    return () => observer.disconnect();
+  }, [mainKey, moreCount]);
+
+  const menuMain = mainCategories.slice(0, fitCount);
+  const menuMore = [...mainCategories.slice(fitCount), ...moreCategories];
+  const moreIsActive = menuMore.some((c) => pathname === itemHref(c));
 
   // Close the "More" dropdown on outside click or Escape.
   useEffect(() => {
@@ -184,11 +231,30 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
       </div>
 
       <div className="mx-auto max-w-7xl px-4 max-md:hidden sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4">
-          <div className="no-scrollbar flex min-w-0 items-center gap-5 overflow-x-auto md:gap-6 md:overflow-visible">
+        {/* Natural width of each item, for the fit calculation above. */}
+        <div
+          ref={measureRef}
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute h-0 w-0 gap-6 overflow-hidden md:flex"
+        >
+          <span className={linkMeasure}>Home</span>
+          {mainCategories.map((category) => (
+            <span key={category.slug} className={linkMeasure}>
+              {category.name}
+            </span>
+          ))}
+          <span className={`${linkMeasure} inline-flex items-center gap-1`}>
+            More
+            <svg viewBox="0 0 20 20" className="h-4 w-4" />
+          </span>
+        </div>
+        <div ref={menuBoxRef} className="flex items-center justify-between gap-4">
+          {/* overflow-x-clip: never widen the page, even before the fit runs. */}
+          <div className="flex min-w-0 items-center gap-5 overflow-x-clip md:gap-6">
             {/* Logo: in the empty space left of the menu on wide screens (menu
                 items keep their place), just before Home on narrower ones. */}
             <Link
+              ref={logoRef}
               href="/"
               aria-label={`${siteConfig.name} — home`}
               className="my-0.5 shrink-0 rounded-md bg-white px-3 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 min-[1500px]:absolute min-[1500px]:top-1/2 min-[1500px]:right-[calc(50%+39.5rem)] min-[1500px]:my-0 min-[1500px]:-translate-y-1/2"
@@ -210,7 +276,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
               Home
             </Link>
 
-            {mainCategories.map((category) => {
+            {menuMain.map((category) => {
               const href = itemHref(category);
               const isActive = pathname === href;
               return (
@@ -226,7 +292,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
               );
             })}
 
-            {moreCategories.length > 0 && (
+            {menuMore.length > 0 && (
               <div ref={moreRef} className="relative hidden md:block">
                 <button
                   type="button"
@@ -243,9 +309,9 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
                 {moreOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 top-full z-40 mt-1 w-48 rounded-md border border-stone-200 bg-white py-1 shadow-lg"
+                    className="absolute right-0 top-full z-40 mt-1 w-48 rounded-md border border-stone-200 bg-white py-1 shadow-lg"
                   >
-                    {moreCategories.map((category) => {
+                    {menuMore.map((category) => {
                       const href = itemHref(category);
                       return (
                         <Link
