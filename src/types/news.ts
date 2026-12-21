@@ -1,4 +1,5 @@
-export type CategorySlug =
+/** Built-in sections (src/data/mock-news.ts). */
+export type BuiltInCategorySlug =
   | "entertainment"
   | "travel"
   | "fashion"
@@ -14,6 +15,9 @@ export type CategorySlug =
   | "culture"
   | "sports";
 
+/** A built-in section or one added on the admin Navigation page. */
+export type CategorySlug = string;
+
 export type ArticleStatus = "published" | "draft";
 
 export interface Category {
@@ -25,6 +29,24 @@ export interface Category {
   inMoreMenu?: boolean;
   /** Left out of the menus (the section page still works). */
   hiddenFromMenu?: boolean;
+  /** Added on the admin Navigation page (not built in). */
+  custom?: boolean;
+  /** Menu links only: where the item goes (sections use /category/{slug}). */
+  href?: string;
+  /** Menu links only: another website (opens in a new tab). */
+  external?: boolean;
+}
+
+/** A section added on the admin Navigation page (settings/navigation). */
+export interface CustomSection {
+  name: string;
+  description: string;
+}
+
+/** A menu item that links to any page (e.g. /gallery) or another website. */
+export interface MenuLink {
+  label: string;
+  url: string;
 }
 
 /**
@@ -36,6 +58,10 @@ export interface NavigationSettings {
   main: string[];
   more: string[];
   hidden: string[];
+  /** Custom sections, keyed by their web address (slug). */
+  sections?: Record<string, CustomSection>;
+  /** Custom menu links, keyed by an id starting with "link-". */
+  links?: Record<string, MenuLink>;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -76,6 +102,8 @@ export interface Article {
   contentHtml?: string;
   pullQuote?: string;
   category: CategorySlug;
+  /** Display name of the section, added when stories are loaded for the site (never stored). */
+  sectionName?: string;
   author: Author;
   status?: ArticleStatus;
   publishedAt: string;

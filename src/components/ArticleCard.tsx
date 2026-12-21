@@ -58,6 +58,7 @@ export function ArticleCard({
         {showCategory && (
           <CategoryBadge
             slug={article.category}
+            name={article.sectionName}
             className={`absolute left-3 top-3 shadow-sm ${row ? "max-md:hidden" : ""}`}
           />
         )}
@@ -93,7 +94,7 @@ export function ArticleCard({
 
         {row && (
           <div className="mt-2 md:hidden">
-            {showCategory && <p className="text-sm font-semibold text-brand-700">{categoryName(article.category)}</p>}
+            {showCategory && <p className="text-sm font-semibold text-brand-700">{categoryName(article.category, article.sectionName)}</p>}
             <p className="mt-1 text-xs text-stone-500">
               <time dateTime={article.publishedAt}>{formatIstDateTime(article.publishedAt)}</time>
             </p>

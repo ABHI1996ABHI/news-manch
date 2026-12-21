@@ -30,7 +30,7 @@ import {
 import { featuredToClear, publishTimeMs, resolvePublishTime } from "@/lib/article-schedule";
 import { Article, ArticleInput, AuthorProfile, Gallery, GalleryInput, NavigationSettings } from "@/types/news";
 import { buildGalleryRecord, galleryInputError, sortGalleriesNewest } from "@/lib/galleries";
-import { NAVIGATION_DOC, cleanNavigation } from "@/lib/navigation";
+import { NAVIGATION_DOC, cleanLinks, cleanNavigation, cleanSections } from "@/lib/navigation";
 import { parseHashtags, parseKeywords } from "@/lib/seo-terms";
 
 const ARTICLES_COLLECTION = "articles";
@@ -546,20 +546,37 @@ export async function deleteCmsAuthor(slug: string): Promise<void> {
   await triggerPublicRevalidation();
 }
 
-/** The saved menu arrangement, or null when none has been saved yet. */
+/** The saved menu arrangement (with custom sections/links), or null when none has been saved yet. */
 export async function fetchNavigationSettings(): Promise<NavigationSettings | null> {
-  if (!isFirebaseConfigured) return null;
+  if (!isFirebaseConfigured) {
+    const res = await fetch("/api/admin/local-navigation", { cache: "no-store" });
+    if (!res.ok) return null;
+    return cleanNavigation((await res.json()).navigation);
+  }
   const snap = await getDoc(doc(requireDb(), ...NAVIGATION_DOC));
   return snap.exists() ? cleanNavigation(snap.data()) : null;
 }
 
-/** Saves the menu arrangement (owners and editors) and refreshes the site. */
+/** Saves the menu, custom sections and links (owners and editors) and refreshes the site. */
 export async function saveNavigationSettings(nav: NavigationSettings): Promise<void> {
-  const db = requireDb();
-  await setDoc(doc(db, ...NAVIGATION_DOC), {
+  const record = {
     main: nav.main,
     more: nav.more,
     hidden: nav.hidden,
+    sections: cleanSections(nav.sections),
+    links: cleanLinks(nav.links),
+  };
+  if (!isFirebaseConfigured) {
+    const res = await fetch("/api/admin/local-navigation", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't save the menu.");
+    return;
+  }
+  await setDoc(doc(requireDb(), ...NAVIGATION_DOC), {
+    ...record,
     updatedAt: serverTimestamp(),
     updatedBy: (getFirebaseAuth()?.currentUser?.email ?? "").slice(0, 200),
   });

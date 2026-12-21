@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getGalleries, getGalleryBySlug } from "@/lib/news-service";
+import { getCategoryBySlug, getGalleries, getGalleryBySlug } from "@/lib/news-service";
 import { galleryPath } from "@/lib/galleries";
 import { formatLongDateTime } from "@/lib/format";
 import { siteConfig } from "@/config/site";
@@ -62,7 +62,11 @@ export default async function GalleryPage({ params }: GalleryPageProps) {
   const gallery = await getGalleryBySlug(decodeURIComponent(slug));
   if (!gallery) notFound();
 
-  const more = (await getGalleries()).filter((g) => g.id !== gallery.id).slice(0, 4);
+  const [all, section] = await Promise.all([
+    getGalleries(),
+    gallery.category ? getCategoryBySlug(gallery.category) : undefined,
+  ]);
+  const more = all.filter((g) => g.id !== gallery.id).slice(0, 4);
   const url = absoluteUrl(galleryPath(gallery));
   const description = summary(gallery.description, `${gallery.photos.length} photos: ${gallery.title}`);
   const jsonLd = {
@@ -114,7 +118,7 @@ export default async function GalleryPage({ params }: GalleryPageProps) {
             <span className="rounded-xs bg-ink-950 px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wider text-white">
               Photo Gallery
             </span>
-            {gallery.category && <CategoryBadge slug={gallery.category} />}
+            {section && <CategoryBadge slug={section.slug} name={section.name} />}
           </div>
           <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-ink-950 sm:text-4xl md:text-5xl">
             {gallery.title}

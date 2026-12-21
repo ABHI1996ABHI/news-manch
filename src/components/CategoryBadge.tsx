@@ -25,17 +25,19 @@ export function deskColor(slug: string): string {
 
 interface CategoryBadgeProps {
   slug: string;
+  /** Section name when known (custom sections); defaults to the built-in name. */
+  name?: string;
   /** Plain label (e.g. on top of a linked image) instead of a link. */
   asLabel?: boolean;
   className?: string;
 }
 
-export function CategoryBadge({ slug, asLabel = false, className = "" }: CategoryBadgeProps) {
+export function CategoryBadge({ slug, name, asLabel = false, className = "" }: CategoryBadgeProps) {
   const classes = `inline-block rounded-xs px-2 py-1 text-[11px] font-bold uppercase leading-none tracking-wider text-white ${deskColor(slug)} ${className}`;
-  if (asLabel) return <span className={classes}>{categoryName(slug)}</span>;
+  if (asLabel) return <span className={classes}>{categoryName(slug, name)}</span>;
   return (
     <Link href={`/category/${slug}`} className={`${classes} transition-opacity hover:opacity-90`}>
-      {categoryName(slug)}
+      {categoryName(slug, name)}
     </Link>
   );
 }

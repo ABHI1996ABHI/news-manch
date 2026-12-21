@@ -32,7 +32,7 @@ export function VideoRow({ articles }: { articles: Article[] }) {
               </span>
             </div>
             <div className="mt-3">
-              <CategoryBadge slug={article.category} asLabel />
+              <CategoryBadge slug={article.category} name={article.sectionName} asLabel />
               <h3 className="mt-2 line-clamp-3 font-display text-base font-semibold leading-snug text-white">
                 <Link
                   href={`/article/${article.slug}`}

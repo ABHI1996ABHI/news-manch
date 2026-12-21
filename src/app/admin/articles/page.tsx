@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES } from "@/data/mock-news";
+import { sectionLabel, useSections } from "@/components/admin/useSections";
 import {
   ArticleFlagPatch,
   deleteCmsArticle,
@@ -45,9 +45,6 @@ type SortKey = "newest" | "oldest" | "updated" | "title";
 
 const PAGE_SIZE = 20;
 
-const categoryName = (slug: string) =>
-  CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
-
 const PLACEMENTS = [
   { key: "isFeaturedHero", label: "Featured (home page carousel)", Icon: StarIcon, on: "bg-brand-600 text-white border-brand-600" },
   { key: "isSubHero", label: "Side story", Icon: LayersIcon, on: "bg-ink-900 text-white border-ink-900" },
@@ -57,6 +54,8 @@ const PLACEMENTS = [
 
 export default function AdminArticlesPage() {
   const { user } = useAdminAuth();
+  const sections = useSections();
+  const categoryName = (slug: string) => sectionLabel(sections, slug);
   // Writers only edit drafts; publishing, deleting and live placements are
   // for editors and owners (the Firestore rules enforce the same).
   const mayPublish = canPublish(user?.role);
@@ -281,7 +280,7 @@ export default function AdminArticlesPage() {
             className={inputBase}
           >
             <option value="all">All categories</option>
-            {CATEGORIES.map((c) => (
+            {sections.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
               </option>

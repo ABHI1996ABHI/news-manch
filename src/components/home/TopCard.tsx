@@ -34,7 +34,7 @@ export function TopCard({
       </div>
       <div className={lead ? "flex flex-1 flex-col p-5 sm:p-6" : "p-4"}>
         <p className={`font-semibold uppercase tracking-wider text-brand-700 ${lead ? "text-xs" : "text-[11px]"}`}>
-          {categoryName(article.category)}
+          {categoryName(article.category, article.sectionName)}
         </p>
         <h3
           className={`mt-1.5 font-display font-bold leading-snug text-ink-950 ${

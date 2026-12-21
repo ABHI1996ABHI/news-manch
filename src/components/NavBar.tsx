@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Category } from "@/types/news";
-import { menuCategories } from "@/lib/navigation";
+import { externalProps, itemHref, menuCategories } from "@/lib/navigation";
 import { siteConfig } from "@/config/site";
 
 interface NavBarProps {
@@ -39,7 +39,7 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
   const shown = menuCategories(categories);
   const mainCategories = shown.filter((c) => !c.inMoreMenu);
   const moreCategories = shown.filter((c) => c.inMoreMenu);
-  const moreIsActive = moreCategories.some((c) => pathname === `/category/${c.slug}`);
+  const moreIsActive = moreCategories.some((c) => pathname === itemHref(c));
 
   // Close the "More" dropdown on outside click or Escape.
   useEffect(() => {
@@ -138,11 +138,12 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
                 Home
               </Link>
               {shown.map((category) => {
-                const href = `/category/${category.slug}`;
+                const href = itemHref(category);
                 return (
                   <Link
                     key={category.slug}
                     href={href}
+                    {...externalProps(category)}
                     onClick={closeMenu}
                     aria-current={pathname === href ? "page" : undefined}
                     className={`rounded-md px-3 py-2.5 text-sm hover:bg-white/10 hover:text-white ${
@@ -165,12 +166,13 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
             Home
           </Link>
           {shown.map((category) => {
-            const href = `/category/${category.slug}`;
+            const href = itemHref(category);
             const isActive = pathname === href;
             return (
               <Link
                 key={category.slug}
                 href={href}
+                {...externalProps(category)}
                 aria-current={isActive ? "page" : undefined}
                 className={`${tabBase} ${isActive ? tabActive : tabIdle}`}
               >
@@ -209,12 +211,13 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
             </Link>
 
             {mainCategories.map((category) => {
-              const href = `/category/${category.slug}`;
+              const href = itemHref(category);
               const isActive = pathname === href;
               return (
                 <Link
                   key={category.slug}
                   href={href}
+                  {...externalProps(category)}
                   aria-current={isActive ? "page" : undefined}
                   className={`${linkBase} ${isActive ? linkActive : linkIdle}`}
                 >
@@ -243,11 +246,12 @@ export function NavLinks({ categories, pathname }: NavBarProps & { pathname: str
                     className="absolute left-0 top-full z-40 mt-1 w-48 rounded-md border border-stone-200 bg-white py-1 shadow-lg"
                   >
                     {moreCategories.map((category) => {
-                      const href = `/category/${category.slug}`;
+                      const href = itemHref(category);
                       return (
                         <Link
                           key={category.slug}
                           href={href}
+                          {...externalProps(category)}
                           role="menuitem"
                           onClick={() => setMoreOpen(false)}
                           className={`block px-4 py-2 text-sm ${

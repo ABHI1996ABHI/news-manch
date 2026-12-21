@@ -129,3 +129,19 @@ export async function writeLocalGalleries(galleries: Gallery[]): Promise<void> {
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(GALLERY_FILE, JSON.stringify(galleries, null, 2), "utf8");
 }
+
+// Menu arrangement (local preview only; deployed sites use Firestore).
+const NAVIGATION_FILE = path.join(DATA_DIR, "local-preview-navigation.json");
+
+export async function readLocalNavigation(): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(NAVIGATION_FILE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+export async function writeLocalNavigation(nav: unknown): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  await writeFile(NAVIGATION_FILE, JSON.stringify(nav, null, 2), "utf8");
+}

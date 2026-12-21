@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/data/mock-news";
+import { SECTION_SLUG_PATTERN } from "@/lib/navigation";
 import type { CategorySlug, Gallery, GalleryInput, GalleryPhoto } from "@/types/news";
 
 /**
@@ -26,8 +26,6 @@ export function isSafeImageUrl(url: unknown): url is string {
 export function galleryPath(gallery: Pick<Gallery, "slug">): string {
   return `/gallery/${gallery.slug}`;
 }
-
-const SECTION_SLUGS = new Set<string>(CATEGORIES.map((c) => c.slug));
 
 export function cleanPhotos(photos: unknown): GalleryPhoto[] {
   if (!Array.isArray(photos)) return [];
@@ -80,7 +78,8 @@ export function buildGalleryRecord(input: GalleryInput, existing?: Gallery): Gal
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,
   };
-  if (input.category && SECTION_SLUGS.has(input.category)) record.category = input.category as CategorySlug;
+  // Built-in or custom section; the rules check it exists.
+  if (input.category && SECTION_SLUG_PATTERN.test(input.category)) record.category = input.category as CategorySlug;
   return record;
 }
 

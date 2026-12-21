@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getBreakingNews, getCategories } from "@/lib/news-service";
+import { getBreakingNews, getMenu } from "@/lib/news-service";
 import { BreakingNewsTicker } from "@/components/BreakingNewsTicker";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -7,7 +7,8 @@ import { NavigationLoader } from "@/components/NavigationLoader";
 
 /** Header, menu, ticker and footer around a public page. */
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
-  const [categories, breakingNews] = await Promise.all([getCategories(), getBreakingNews()]);
+  // Menu = sections plus custom links (admin Navigation page).
+  const [categories, breakingNews] = await Promise.all([getMenu(), getBreakingNews()]);
   return (
     <>
       <Suspense fallback={null}>

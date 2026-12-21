@@ -28,8 +28,9 @@ rules_version = '2';
 //     write drafts; owners and editors publish and delete. Validated.
 //
 // Document: settings/navigation
-//   - Menu order/placement set on the admin Navigation page. Public read;
-//     owners and editors (two-step session) write; slugs validated.
+//   - Menu order/placement, custom sections and custom menu links, set on
+//     the admin Navigation page. Public read; owners and editors (two-step
+//     session) write; validated. Articles/galleries may use a custom section.
 //
 // Collection: categories/{categorySlug}
 //   - Public readers: read allowed for navigation and category landing pages.
@@ -114,6 +115,24 @@ service cloud.firestore {
          url.matches("^/[^/].*"));
     }
 
+    // The built-in sections (src/data/mock-news.ts).
+    function builtInSections() {
+      return [
+        'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
+        'politics', 'auto', 'podcast', 'world', 'technology', 'science',
+        'culture', 'sports', 'opinion'
+      ];
+    }
+
+    // A built-in section, or a custom one added on the admin Navigation page
+    // (settings/navigation.sections). The menu is only read for custom ones.
+    function isKnownSection(slug) {
+      return slug in builtInSections() || (
+        slug is string &&
+        slug in get(/databases/$(database)/documents/settings/navigation).data.get('sections', {})
+      );
+    }
+
     // Rules stop after 1000 evaluated expressions per request, and every
     // helper call counts. Article checks are therefore written inline with
     // get(field, default) for optional fields (see scripts/test-firestore-rules.mjs,
@@ -148,11 +167,7 @@ service cloud.firestore {
         data.slug is string && data.slug.size() > 0 &&
         data.content is list &&
         data.tags is list &&
-        data.category in [
-          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
-          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
-          'culture', 'sports', 'opinion'
-        ] &&
+        isKnownSection(data.category) &&
         data.status in ['published', 'draft'] &&
         data.readingTimeMinutes is number &&
         isValidImageUrl(data.imageUrl) &&
@@ -185,11 +200,7 @@ service cloud.firestore {
         (data.status == 'draft' || (data.status == 'published' && data.photos.size() > 0)) &&
         data.publishAtMs is number &&
         data.publishedAt is string &&
-        data.get('category', 'culture') in [
-          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
-          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
-          'culture', 'sports', 'opinion'
-        ];
+        (!('category' in data) || isKnownSection(data.category));
     }
 
     function isValidProfileLink(social, key) {
@@ -222,6 +233,27 @@ service cloud.firestore {
           isValidProfileLink(data.social, 'youtube') &&
           isValidProfileLink(data.social, 'website')
         ));
+    }
+
+    // Menu arrangement plus custom sections ({slug: {name, description}})
+    // and links ({"link-…": {label, url}}). The three lists may only hold
+    // built-in sections and the custom ones defined in the same document.
+    // Names and link addresses are checked again before they are shown
+    // (cleanNavigation in src/lib/navigation.ts). Limits match NAV_LIMITS.
+    function isValidNavigation(d) {
+      return d.keys().hasOnly(['main', 'more', 'hidden', 'sections', 'links', 'updatedAt', 'updatedBy']) &&
+        d.keys().hasAll(['main', 'more', 'hidden']) &&
+        d.main is list && d.more is list && d.hidden is list &&
+        d.main.size() + d.more.size() + d.hidden.size() <= 64 &&
+        d.get('sections', {}) is map && d.get('sections', {}).size() <= 30 &&
+        d.get('links', {}) is map && d.get('links', {}).size() <= 20 &&
+        d.main.concat(d.more).concat(d.hidden).hasOnly(
+          builtInSections().concat(d.get('sections', {}).keys()).concat(d.get('links', {}).keys())
+        ) &&
+        !d.get('sections', {}).keys().hasAny(builtInSections()) &&
+        d.get('updatedAt', request.time) is timestamp &&
+        d.get('updatedBy', '') is string &&
+        d.get('updatedBy', '').size() <= 200;
     }
 
     function isValidCategory(data) {
@@ -299,20 +331,7 @@ service cloud.firestore {
     // editors in a two-step session write it. Section slugs must be known.
     match /settings/navigation {
       allow read: if true;
-      allow create, update: if canPublish() &&
-        request.resource.data.keys().hasOnly(['main', 'more', 'hidden', 'updatedAt', 'updatedBy']) &&
-        request.resource.data.keys().hasAll(['main', 'more', 'hidden']) &&
-        request.resource.data.main is list && request.resource.data.main.size() <= 14 &&
-        request.resource.data.more is list && request.resource.data.more.size() <= 14 &&
-        request.resource.data.hidden is list && request.resource.data.hidden.size() <= 14 &&
-        request.resource.data.main.concat(request.resource.data.more).concat(request.resource.data.hidden).hasOnly([
-          'entertainment', 'travel', 'fashion', 'business', 'lifestyle',
-          'politics', 'auto', 'podcast', 'world', 'technology', 'science',
-          'culture', 'sports', 'opinion'
-        ]) &&
-        request.resource.data.get('updatedAt', request.time) is timestamp &&
-        request.resource.data.get('updatedBy', '') is string &&
-        request.resource.data.get('updatedBy', '').size() <= 200;
+      allow create, update: if canPublish() && isValidNavigation(request.resource.data);
       allow delete: if canPublish();
     }
 

@@ -14,7 +14,7 @@ const linkClass =
 function StoryMeta({ article }: { article: Article }) {
   return (
     <>
-      <p className="mt-2 text-sm font-semibold text-brand-700">{categoryName(article.category)}</p>
+      <p className="mt-2 text-sm font-semibold text-brand-700">{categoryName(article.category, article.sectionName)}</p>
       <p className="mt-1 text-xs text-stone-500">
         Published on <time dateTime={article.publishedAt}>{formatIstDateTime(article.publishedAt)}</time>
       </p>

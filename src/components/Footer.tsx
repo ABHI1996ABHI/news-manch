@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { menuCategories } from "@/lib/navigation";
+import { externalProps, itemHref, menuCategories } from "@/lib/navigation";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Category } from "@/types/news";
@@ -54,7 +54,8 @@ export function Footer({ categories }: FooterProps) {
             {menuCategories(categories).map((category) => (
               <li key={category.slug}>
                 <Link
-                  href={`/category/${category.slug}`}
+                  href={itemHref(category)}
+                  {...externalProps(category)}
                   className="text-stone-400 transition-colors hover:text-white"
                 >
                   {category.name}

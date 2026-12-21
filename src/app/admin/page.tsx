@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES } from "@/data/mock-news";
+import { sectionLabel, useSections } from "@/components/admin/useSections";
 import {
   fetchAllCmsArticles,
   seedFirestoreWithSampleArticles,
@@ -32,13 +32,12 @@ import {
 } from "@/components/admin/ui";
 import { LogoLoader } from "@/components/LogoLoader";
 
-const categoryName = (slug: string) =>
-  CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
-
 const editedAt = (a: Article) => Date.parse(a.updatedAt ?? a.publishedAt);
 
 export default function AdminDashboardPage() {
   const { firebaseInfo } = useAdminAuth();
+  const sections = useSections();
+  const categoryName = (slug: string) => sectionLabel(sections, slug);
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -93,12 +92,12 @@ export default function AdminDashboardPage() {
       oldestDrafts: [...groups.draft].sort((a, b) => editedAt(a) - editedAt(b)),
       missingSeo: groups.live.filter((a) => !a.seoDescription && !a.excerpt),
       recent: [...articles].sort((a, b) => editedAt(b) - editedAt(a)).slice(0, 6),
-      coverage: CATEGORIES.map((c) => ({
+      coverage: sections.map((c) => ({
         ...c,
         count: articles.filter((a) => a.category === c.slug).length,
       })).sort((a, b) => b.count - a.count),
     };
-  }, [articles, now]);
+  }, [articles, now, sections]);
 
   const maxCoverage = Math.max(1, ...stats.coverage.map((c) => c.count));
 

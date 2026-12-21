@@ -57,7 +57,7 @@ export function LatestList({
             </div>
             <div className="min-w-0">
               <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-brand-700">
-                {label === "author" ? article.author.name : categoryName(article.category)}
+                {label === "author" ? article.author.name : categoryName(article.category, article.sectionName)}
               </p>
               <h3 className="mt-1 line-clamp-2 font-display text-[0.95rem] font-bold leading-snug text-ink-950">
                 <Link

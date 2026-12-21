@@ -12,7 +12,7 @@ export function DigestList({ articles }: { articles: Article[] }) {
           <StoryThumb article={article} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2.5 text-xs">
-              <CategoryBadge slug={article.category} />
+              <CategoryBadge slug={article.category} name={article.sectionName} />
               <TimeAgo iso={article.publishedAt} className="text-stone-500" />
             </p>
             <h3 className="mt-2 font-display text-lg font-bold leading-snug text-ink-950 sm:text-xl">

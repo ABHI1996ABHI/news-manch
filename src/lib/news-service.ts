@@ -1,13 +1,13 @@
 import { cacheTag } from "next/cache";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { ARTICLES, CATEGORIES } from "@/data/mock-news";
+import { ARTICLES } from "@/data/mock-news";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import { MAX_FEATURED, isLive } from "@/lib/article-schedule";
-import { readLocalArticles, readLocalGalleries } from "@/lib/local-store";
+import { readLocalArticles, readLocalGalleries, readLocalNavigation } from "@/lib/local-store";
 import { cleanPhotos, isLiveGallery, sortGalleriesNewest } from "@/lib/galleries";
 import { bylineToProfile } from "@/lib/authors";
 import { hasVideo } from "@/lib/sanitize-html";
-import { NAVIGATION_DOC, applyNavigation, cleanNavigation } from "@/lib/navigation";
+import { NAVIGATION_DOC, allSections, applyNavigation, cleanNavigation, linkItems } from "@/lib/navigation";
 import {
   Article,
   AuthorProfile,
@@ -35,10 +35,19 @@ function sortByNewest(articles: Article[]): Article[] {
   );
 }
 
+/**
+ * Live stories with their section's display name added (so custom sections
+ * show their name everywhere, including client components).
+ */
 async function loadPublishedArticles(): Promise<Article[]> {
   "use cache";
   cacheTag("news");
+  const [articles, categories] = await Promise.all([loadRawArticles(), getCategories()]);
+  const names = new Map(categories.map((c) => [c.slug, c.name]));
+  return articles.map((a) => ({ ...a, sectionName: names.get(a.category) ?? a.category }));
+}
 
+async function loadRawArticles(): Promise<Article[]> {
   if (isFirebaseConfigured) {
     try {
       const db = getFirebaseDb();
@@ -78,7 +87,7 @@ async function loadPublishedArticles(): Promise<Article[]> {
 
 /** The menu arrangement saved on the admin Navigation page, if any. */
 async function loadNavigation(): Promise<NavigationSettings | null> {
-  if (!isFirebaseConfigured) return null;
+  if (!isFirebaseConfigured) return cleanNavigation(await readLocalNavigation());
   try {
     const db = getFirebaseDb();
     if (!db) return null;
@@ -90,11 +99,20 @@ async function loadNavigation(): Promise<NavigationSettings | null> {
   }
 }
 
-/** Every section, in menu order (refreshes when an editor saves). */
+/** Every section (built-in and custom), in menu order (refreshes when an editor saves). */
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheTag("news");
-  return applyNavigation(CATEGORIES, await loadNavigation());
+  const nav = await loadNavigation();
+  return applyNavigation(allSections(nav), nav);
+}
+
+/** Menu items: sections plus custom links, in menu order. */
+export async function getMenu(): Promise<Category[]> {
+  "use cache";
+  cacheTag("news");
+  const nav = await loadNavigation();
+  return applyNavigation([...allSections(nav), ...linkItems(nav)], nav);
 }
 
 export async function getCategoryBySlug(

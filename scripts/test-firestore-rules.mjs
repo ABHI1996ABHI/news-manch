@@ -133,10 +133,27 @@ const galCases=[
  ["gallery: publish time must be a number","DENY",{auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{publishAtMs:"now"})}}}],
 ];
 cases.push(...navCases);
+const navSec={main:["politics","ipl-2027","link-gallery"],more:["world"],hidden:["sports"],sections:{"ipl-2027":{name:"IPL 2027",description:"All the cricket."}},links:{"link-gallery":{label:"Photos",url:"/gallery"}}};
+const menuNav={sections:{"ipl-2027":{name:"IPL 2027",description:""}}};
+const customCases=[
+ ["menu: custom section + link saved","ALLOW",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav(navSec)}}}],
+ ["menu: list can't use an undefined section","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav({...navSec,main:["politics","ghost"]})}}}],
+ ["menu: list can't use an undefined link","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav({...navSec,main:["link-other"]})}}}],
+ ["menu: custom section can't reuse a built-in address","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav({...navSec,sections:{politics:{name:"Mine",description:""}}})}}}],
+ ["menu: sections must be a map","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav({...navSec,sections:["ipl-2027"]})}}}],
+ ["menu: too many links rejected","DENY",{auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav({main:[],more:[],hidden:[],links:Object.fromEntries(Array.from({length:21},(_,i)=>["link-"+i,{label:"x",url:"/"}]))})}}}],
+ ["menu: writer can't add a section","DENY",{role:"writer",auth:tok(ADMIN,true),path:navDoc,method:"update",resource:{data:nav()},request:{resource:{data:nav(navSec)}}}],
+ ["article in a custom section","ALLOW",{nav:menuNav,auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"ipl-2027"}}}}],
+ ["heavy article in a custom section (expression budget)","ALLOW",{nav:menuNav,auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"update",resource:{data:heavy("published")},request:{resource:{data:{...heavy("published"),category:"ipl-2027"}}}}],
+ ["article in a section that isn't in the menu","DENY",{nav:menuNav,auth:tok(ADMIN,true),path:`${base}/articles/a1`,method:"create",request:{resource:{data:{...article("draft"),category:"ghost"}}}}],
+ ["gallery in a custom section","ALLOW",{nav:menuNav,auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{category:"ipl-2027"})}}}],
+ ["gallery in an unknown section","DENY",{nav:menuNav,auth:tok(ADMIN,true),path:galDoc,method:"create",request:{resource:{data:gal("draft",{category:"ghost"})}}}],
+];
 cases.push(...galCases);
+cases.push(...customCases);
 (async()=>{await requireAuth({}); const t=await apiv2.getAccessToken();
  const body={source:{files:[{name:"firestore.rules",content:fs.readFileSync(rulesFile,"utf8")}]},
-  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:mocks(c.role)}))}};
+  testSuite:{testCases:cases.map(([,exp,c])=>({expectation:exp,request:{auth:c.auth||null,path:c.path,method:c.method,time:new Date().toISOString(),...(c.request||{})},resource:c.resource,functionMocks:mocks(c.role).concat(c.nav?[{function:"get",args:[{exactValue:navDoc}],result:{value:{data:c.nav}}}]:[])}))}};
  const r=await fetch(`https://firebaserules.googleapis.com/v1/projects/${P}:test`,{method:"POST",headers:{Authorization:`Bearer ${t}`,"x-goog-user-project":P,"content-type":"application/json"},body:JSON.stringify(body)});
  const j=await r.json(); if(!r.ok){console.log("HTTP",r.status,JSON.stringify(j).slice(0,800));process.exit(1)}
  let fail=0; (j.testResults||[]).forEach((x,i)=>{const ok=x.state==="SUCCESS"; if(!ok)fail++; console.log(ok?"PASS":"FAIL",cases[i][0],ok?"":JSON.stringify(x.debugMessages||x.errorPosition||x).slice(0,process.env.FULL?5000:300));});

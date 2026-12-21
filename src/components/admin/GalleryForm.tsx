@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveCmsGallery } from "@/lib/firestore-cms";
-import { CATEGORIES } from "@/data/mock-news";
+import { useSections } from "@/components/admin/useSections";
 import { isImageUploadAvailable } from "@/lib/firebase";
 import { ACCEPT_ATTR, uploadArticleImage } from "@/lib/image-upload";
 import { GALLERY_LIMITS, GALLERY_SLUG_PATTERN, galleryInputError, galleryPath, isSafeImageUrl } from "@/lib/galleries";
@@ -30,6 +30,7 @@ const withKey = (p: GalleryPhoto): EditorPhoto => ({ ...p, key: `p${nextKey++}` 
 export function GalleryForm({ existing }: GalleryFormProps) {
   const router = useRouter();
   const { user } = useAdminAuth();
+  const sections = useSections();
   const mayPublish = canPublish(user?.role);
   // Writers can't change a live gallery (an editor has to unpublish it first).
   const readOnly = !mayPublish && existing?.status === "published";
@@ -242,7 +243,7 @@ export function GalleryForm({ existing }: GalleryFormProps) {
               className={`${inputBase} mt-1`}
             >
               <option value="">No section</option>
-              {CATEGORIES.map((c) => (
+              {sections.map((c) => (
                 <option key={c.slug} value={c.slug}>{c.name}</option>
               ))}
             </select>

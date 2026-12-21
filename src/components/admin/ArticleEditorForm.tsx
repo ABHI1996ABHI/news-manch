@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CATEGORIES } from "@/data/mock-news";
+import { useSections } from "@/components/admin/useSections";
 import {
   createCmsArticle,
   fetchCmsAuthors,
@@ -69,6 +69,7 @@ export function ArticleEditorForm({
   existingArticle,
 }: ArticleEditorFormProps) {
   const router = useRouter();
+  const sections = useSections();
 
   const initialBodyHtml = existingArticle
     ? existingArticle.contentHtml ||
@@ -275,7 +276,7 @@ export function ArticleEditorForm({
       </div>
 
       <p className="text-xs font-bold uppercase tracking-wider text-brand-700">
-        {CATEGORIES.find((c) => c.slug === category)?.name ?? category}
+        {sections.find((c) => c.slug === category)?.name ?? category}
       </p>
 
       <h1 className="mt-2 font-editorial text-2xl sm:text-4xl font-bold leading-tight text-stone-950">
@@ -762,7 +763,7 @@ export function ArticleEditorForm({
                     }
                     className="mt-1 w-full rounded-xs border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                   >
-                    {CATEGORIES.map((cat) => (
+                    {sections.map((cat) => (
                       <option key={cat.slug} value={cat.slug}>
                         {cat.name}
                       </option>
