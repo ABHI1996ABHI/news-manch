@@ -28,7 +28,7 @@ export function CategorySpotlights({ sections }: CategorySpotlightsProps) {
 
   return (
     <section aria-labelledby="sections-heading">
-      <SectionHeading id="sections-heading" title="Explore Sections" size="lg" />
+      <SectionHeading id="sections-heading" title="More Stories" size="lg" />
 
       <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
         {featured.map(({ category, articles }) => {
