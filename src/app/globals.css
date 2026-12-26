@@ -437,3 +437,18 @@ body {
     display: none;
   }
 }
+
+/* Public pages: no text selection or long-press "save image" (CopyGuard).
+   Form fields stay selectable so readers can type. */
+.copy-guard {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.copy-guard :is(input, textarea, select, [contenteditable="true"], [data-allow-copy]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.copy-guard img {
+  -webkit-user-drag: none;
+}

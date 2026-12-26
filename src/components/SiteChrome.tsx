@@ -4,13 +4,15 @@ import { BreakingNewsTicker } from "@/components/BreakingNewsTicker";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { NavigationLoader } from "@/components/NavigationLoader";
+import { CopyGuard } from "@/components/CopyGuard";
 
 /** Header, menu, ticker and footer around a public page. */
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
   // Menu = sections plus custom links (admin Navigation page).
   const [categories, breakingNews] = await Promise.all([getMenu(), getBreakingNews()]);
   return (
-    <>
+    <div className="copy-guard contents">
+      <CopyGuard />
       <Suspense fallback={null}>
         <NavigationLoader />
       </Suspense>
@@ -20,6 +22,6 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <Footer categories={categories} />
-    </>
+    </div>
   );
 }
